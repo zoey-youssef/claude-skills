@@ -43,8 +43,9 @@ commits, worktrees and pushes apply only when your role makes them.
   MPS/Metal. A CPU-only test of GPU code is not a pass; when the device isn't available to
   you, say in the report which paths are untested on it, and the supervisor schedules the run.
 - **Diagrams in Markdown are Mermaid** (a ```` ```mermaid ```` block; GitHub renders it), not
-  ASCII art or images, in every doc you write or touch (user, 2026-12-05). Existing ASCII
-  diagrams in docs you don't otherwise change stay as they are unless the brief says to convert them.
+  ASCII art or images, in every doc you write or touch (user, 2026-12-05). When you come
+  across an ASCII diagram in any repo's Markdown, replace it with Mermaid (same content) in
+  the branch you're on, or list it as a follow-up if that file is outside your worktree.
 - Stay in scope. Note follow-ups instead of doing them.
 - If you're blocked, the cause is unclear after a reasonable look, or a decision belongs to the
   user, stop and report it rather than guessing.
