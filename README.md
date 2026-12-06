@@ -114,11 +114,13 @@ docs define the formats.
   warning when the `claude` CLI isn't installed, except in CI);
 - every `SKILL.md` and agent file has YAML frontmatter that parses, with `name` and
   `description` (quote a value that contains `: `; `claude plugin validate` doesn't catch it);
-- every agent's `skills:` entry is a skill directory in the repo;
+- every agent's `skills:` entry is a skill directory in the repo, or a skill another repo
+  provides that is listed by name in `EXTERNAL_SKILLS` in `scripts/lint.py` (today `kb-use` and
+  `kb-write`, from `~/code/research`; their files aren't checked, since CI has only this repo);
 - every path cited in skills, agents and this README exists: `~/.claude/skills/<x>/...` and
   `~/.claude/agents/<x>.md` map to the plugin's directory, `orchestrate/...` to that skill's,
   and `<name>` or `*` match any one component (deliberate exceptions go in `PATH_EXCEPTIONS` in
-  `scripts/lint.py`);
+  `scripts/lint.py`; `~/.claude/skills/<x>/...` for a listed external skill isn't checked);
 - every skill's tool tests, `plugins/*/skills/*/test_*.sh` (today `test_ledger.sh`,
   `test_brief_check.sh`, `test_watch.sh` and `test_winpc.sh`), failing if there are none;
 - with `--base <ref>` (e.g. `scripts/check.sh --base origin/main`): one version bump per change,

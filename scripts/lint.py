@@ -5,8 +5,10 @@ Subcommands (each prints one line per problem and exits 1 if it found any):
   frontmatter  every SKILL.md and agent .md has YAML frontmatter that parses, with a `name` and
                a `description` (an unquoted value containing ": " doesn't parse, and
                `claude plugin validate` doesn't catch it)
-  skills       every agent's `skills:` entry names a skill directory in the repo
-  paths        every path cited in skills, agents and README.md exists in the repo
+  skills       every agent's `skills:` entry names a skill directory in the repo, or a skill
+               listed in EXTERNAL_SKILLS
+  paths        every path cited in skills, agents and README.md exists in the repo; a
+               ~/.claude/skills/<x>/... path whose <x> is in EXTERNAL_SKILLS isn't checked
   versions B   every plugin whose files changed since B (compared with the working tree,
                untracked files included) has a higher `version` in its plugin.json than at B,
                and marketplace.json, if it lists versions, matches plugin.json
@@ -31,6 +33,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # the reason it's exempt.
 PATH_EXCEPTIONS = {
     # none yet
+}
+
+# Skills that live in another repo and are linked into ~/.claude/skills there, so agents may
+# preload them and docs may cite them. Listed by name only: CI checks out this repo alone, so
+# their files can't be checked. Keep each with the repo it lives in.
+EXTERNAL_SKILLS = {
+    "kb-use": "~/code/research (skills/kb-use)",
+    "kb-write": "~/code/research (skills/kb-write)",
 }
 
 problems = []
@@ -102,6 +112,9 @@ def check_frontmatter():
 
 def check_skills():
     dirs = skill_dirs()
+    for name in sorted(EXTERNAL_SKILLS.keys() & dirs.keys()):
+        problem(f"skill `{name}` is in EXTERNAL_SKILLS but also has a directory {dirs[name][0]}: "
+                "drop it from the list")
     for f in agent_files():
         data = frontmatter(f, report=lambda msg: None)  # check_frontmatter reports these
         if not data or "skills" not in data:
@@ -113,8 +126,9 @@ def check_skills():
             problem(f"{rel(f)}: `skills:` isn't a list")
             continue
         for s in skills:
-            if s not in dirs:
-                problem(f"{rel(f)}: skill `{s}` has no directory plugins/*/skills/{s}")
+            if s not in dirs and s not in EXTERNAL_SKILLS:
+                problem(f"{rel(f)}: skill `{s}` has no directory plugins/*/skills/{s} "
+                        "and isn't in EXTERNAL_SKILLS")
 
 
 # A path character, and the prefixes a cited path starts with. `<x>` is a placeholder and `*` a
@@ -134,6 +148,8 @@ def cited_paths(text, skill_names):
     skill_rel = re.compile(rf"(?<![A-Za-z0-9_.~/-])((?:{'|'.join(map(re.escape, skill_names))})/{PCH}+)")
     for n, line in enumerate(text.split("\n"), 1):
         for m in HOME_SKILL.finditer(line):
+            if m.group(1).split("/")[0] in EXTERNAL_SKILLS:
+                continue  # lives in another repo; see EXTERNAL_SKILLS
             yield n, m.group(0), "plugins/*/skills/" + m.group(1)
         for m in HOME_AGENT.finditer(line):
             yield n, m.group(0), "plugins/*/agents/" + m.group(1)
