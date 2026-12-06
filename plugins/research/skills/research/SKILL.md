@@ -174,9 +174,9 @@ stay out of the templates.
 - Task: propose an experiment testing <claim ids, e.g. bridson2007poisson#C1, #C3; none withdrawn>. Name claims, never assumption ids (the plan's `assumptions` are derived from the claims' lists).
 - Repo: /Users/zyoussef/code/research, branch exp-<slug> off origin/main, worktree ~/code/.supervisor/worktrees/research/exp-<slug>.
 - Constraints: <CPU only | GPU allowed (needs the slot at run time)>, budget ceiling <budget_wall_min, budget_downloads_mb>, ci_smoke <true | false>, domain repo <none | repo + what it must provide>.
-- Done when: experiments/<YYYY-MM-DD>-<slug>/plan.md is complete per docs/experiments.md (status: proposed, approved: empty), with its `assumptions` covering every assumption the tested claims use, `## Method` saying how each is met (or broken on purpose) and listing the planned correctness checks, a budget covering the run plus the supervisor's reproduction run, kb.py check and kb.py index --check exit 0, committed, report with Status: awaiting-approval.
+- Done when: experiments/<YYYY-MM-DD>-<slug>/ is scaffolded and its plan.md is complete per docs/experiments.md (status: proposed, approved: empty), with its `assumptions` covering every assumption the tested claims use, `## Method` saying how each is met (or broken on purpose) and listing the planned correctness checks, a budget covering the run plus the supervisor's reproduction run, kb.py check and kb.py index --check exit 0, committed, report with Status: awaiting-approval.
 ## Rules
-- Write plan.md, plus the INDEX.md and Experiments blocks kb.py index regenerates from it: no code, no runs, no downloads.
+- Scaffold with `kb.py new experiment <slug>` and commit the scaffold untouched; write plan.md, plus the INDEX.md and Experiments blocks kb.py index regenerates from it: no experiment code, no runs, no downloads.
 ## Checkpoints
 ```
 

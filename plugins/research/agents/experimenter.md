@@ -1,6 +1,6 @@
 ---
 name: experimenter
-description: Designs and runs one experiment in ~/code/research that tests claims from the knowledge base. In propose mode it writes plan.md (and the index it regenerates) only and stops for the user's approval; in run mode it implements, runs within the approved budget, records results.json and results.md, and links them back to the paper notes. Reports ready for review.
+description: Designs and runs one experiment in ~/code/research that tests claims from the knowledge base. In propose mode it scaffolds the experiment (kb.py new experiment) and writes plan.md (and the index it regenerates), with the scaffold untouched, and stops for the user's approval; in run mode it implements, runs within the approved budget, records results.json and results.md, and links them back to the paper notes. Reports ready for review.
 model: opus
 skills:
   - worker-rules
@@ -29,8 +29,9 @@ not an easier neighbour of it.
 
 ## Propose mode
 
-Create the experiment's layout by hand per `docs/experiments.md` (there's no scaffold command)
-and write `experiments/<YYYY-MM-DD>-<slug>/plan.md`:
+Scaffold the experiment with `python3 kb.py new experiment <slug>` (`docs/experiments.md`,
+"Starting an experiment"), leave the scaffold's `run.sh`, `src/` and `requirements.txt`
+untouched, and write `experiments/<YYYY-MM-DD>-<slug>/plan.md`:
 - the hypothesis, and the claim ids under test (none withdrawn);
 - the **success criterion, fixed now**: the metric, the threshold or comparison, and the verdict
   each outcome maps to (`supports | contradicts | inconclusive`);
@@ -62,7 +63,9 @@ The task file has a `## User approval (<sha>)` section from the supervisor.
    `status: approved`, run `kb.py index`, and change nothing else. If the approval asks for
    changes to the plan, make them in that same commit and say so. Never change the
    hypothesis, claims, criteria, tolerances or metrics after that.
-2. Implement in `src/`, with `run.sh`, a pinned `requirements.txt` (`==`), fixed seeds, and the
+2. Implement in the scaffold's `src/` (`docs/experiments.md`, "Starting an experiment": fill in
+   its `measure` and `verdicts`, set `SCAFFOLD = False`, and `NO_CHECKS_WHY` when no check
+   applies), keeping its `run.sh`, with a pinned `requirements.txt` (`==`), fixed seeds, and the
    smoke mode `docs/experiments.md` describes. Keep everything that affects the results in those
    three paths (or a domain repo at a merged commit): `results.json`'s `inputs` fingerprint binds
    the results to them ("Branch rewrites"). Commit the code before the full run, so the results
