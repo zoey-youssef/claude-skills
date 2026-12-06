@@ -64,7 +64,13 @@ So all orchestration state lives on disk, in `~/code/.supervisor/` (not memory, 
   (status, decisions, learnings), review findings (`## Review N (…)`) and CI or test failure
   reports. Workers append their own checkpoints, reports and findings; you write the user's
   decisions there **before** acting on them or spawning the next worker.
-  Nothing a later step needs may live only in your context.
+  Nothing a later step needs may live only in your context. Finished task files are archived,
+  not deleted (`change-lifecycle` step 7).
+- **`metrics.md`:** one line per finished task, appended when its task file is archived:
+  merged and abandoned tasks, and device sessions. A default-branch check gets none, being
+  part of its batch.
+  `- <date> <task id>: rounds <n>; findings r1 <h>/<m>/<l>/<nit>, r2 …; CI pushes to green <n>; unplanned follow-ups <n> (<ids>)`
+  (findings by severity per review round; pushes counted up to and including the green one).
 - **`plans/<project>/`:** a task graph past about 200 lines is split into `overview.md`
   (goal, findings, architecture, batches, decisions, risks: what every task shares) and one
   `<task id>.md` per task or milestone. A brief points at the overview plus its own task's

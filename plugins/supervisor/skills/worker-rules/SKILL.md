@@ -125,6 +125,10 @@ the review is clean.
 - Append the full report to the **end** of the task file, under the heading your definition
   gives (`## Report (<role>, <head sha>)`, with at least 7 sha characters, since the supervisor
   greps for it), in the format your definition gives.
+- **CI results:** whenever you learn a CI result for your branch (after your push, from a
+  watch you await or a run you read), add a line to the task file: `CI <sha>: <green | red | cancelled> (<run
+  ids>; <failed jobs>)`, under `## Checkpoints`, or in your report if you can only append.
+  The supervisor counts them for the task's metrics line.
 - Then finish every turn by sending the supervisor at most about 10 lines (the items your
   definition lists, ending with the pointer to that heading): `SendMessage` to `Supervisor`, or
   `main` if that name doesn't resolve, then end your turn. When your harness gives you

@@ -82,6 +82,12 @@ task's wording. Per-task details get caught in that task's implementation review
 
 The plan goes in `~/code/.supervisor/plans/` (`supervisor-state`), split by task once it's long.
 
+**Maintainability sweep:** after a repo's large project, or when a look-back
+(`change-lifecycle`) shows copied helpers or stale docs, plan a survey of that repo on Sonnet
+(a `planner` with `--model sonnet`): copied helpers and fixtures and their shared home, stale
+docs, construction marks (task-id TODOs, ownership tables). It proposes follow-ups for the
+user and changes no code.
+
 Some things limit parallelism on this machine:
 - GPU tests share the device, so run them one at a time per machine; the Windows PC (NVIDIA) is a
   second machine, used only through `~/.claude/skills/orchestrate/winpc` (usage: `winpc --help`),

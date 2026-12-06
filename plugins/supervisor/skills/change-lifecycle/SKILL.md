@@ -1,6 +1,6 @@
 ---
 name: change-lifecycle
-description: The supervisor's loop for one change once a worker reports ready for review - review rounds, nit fixers, push, CI, the merge ask or pre-approval, the merge on the remote, absorbing learnings, cleanup, the default-branch check after a batch merges, and abandoning a task. Load when a worker reports, a review or CI result arrives, or a branch is ready to merge or drop.
+description: The supervisor's loop for one change once a worker reports ready for review - review rounds, nit fixers, push, CI, the merge ask or pre-approval, the merge on the remote, absorbing learnings, cleanup, the default-branch check after a batch merges, the look-back at a project's end, and abandoning a task. Load when a worker reports, a review or CI result arrives, or a branch is ready to merge or drop.
 ---
 
 # Lifecycle of a change
@@ -52,6 +52,8 @@ description: The supervisor's loop for one change once a worker reports ready fo
 5. Record the pushed commit (`git -C <worktree> rev-parse HEAD`, which must equal
    `origin/<branch>`) in the ledger (`ledger.py set <id> stage=ci commit=<sha>`, then
    `ci=<run ids>` once the runs exist).
+   Each CI result goes into the task file as a `CI` line (format in
+   `~/.claude/skills/worker-rules/SKILL.md`, "Report and handback"), whoever learns it first.
    Register a CI watch for that commit (`watch.py add <id>-ci --note "<what>" ci <owner/repo>
    <sha>`, `watches`) and record its id in the ledger's `ci` column; the poller messages you when every
    run on the commit has finished, with each run's conclusion and the jobs that weren't green. An
@@ -120,9 +122,13 @@ description: The supervisor's loop for one change once a worker reports ready fo
        path, a network block) in `~/code/.supervisor/environment.md`;
      - the reports' `Plan deltas` (where the code differs from `plans/<project>/`) go into
        the plan, so later briefs start from what was built.
+   - Append the task's line to `~/code/.supervisor/metrics.md` (format in `supervisor-state`),
+     from the task file's reviews, `CI` lines and follow-ups.
    - Stop the worker if it's still running. Only now, with the row at `merged` and the learnings
-     absorbed, delete its ledger row (`ledger.py delete <id>`) and task file, and the ledger
-     itself and its `.ledger.md.lock` once it's empty (the script says when no rows are left).
+     absorbed, delete its ledger row (`ledger.py delete <id>`), move its task file to
+     `~/code/.supervisor/tasks/archive/` (as for every deleted row: the default-branch check, a
+     device session, an abandoned task), and delete the ledger itself and its
+     `.ledger.md.lock` once it's empty (the script says when no rows are left).
      After a batch's last task, add the default-branch check's row first (next paragraph).
 
 **After a parallel batch merges** (its last task reaches `merged`), check the default branch
@@ -137,9 +143,16 @@ so this is where seams between them show.
   the worktree and delete the row; a failure becomes a new task.
 - Each device-session task in the plan that is now due gets a row at stage `awaiting-user`:
   give the user its checklist and record their result in its task file before deleting the
-  row. The user's own use of the app replaces a session only when they say so, and that's
+  row and appending its metrics line. The user's own use of the app replaces a session only when they say so, and that's
   recorded too.
 
 **Abandoning a task** (the user cancels it, or drops a `blocked` one): set it to `abandoned`,
 absorb its learnings, and with the user's OK remove the worktree and delete the branch locally
-and on the remote. Then delete its row and task file.
+and on the remote. Then delete its row, archive its task file and append its metrics line (step 7).
+
+**End of a project** (its last task absorbed): a short look-back before the phase-end summary.
+From the project's lines in `metrics.md` (opening archived task files only for the outliers),
+write at most about 15 lines under `## Look-back` in the plan's overview (or its one file):
+rounds, findings and CI pushes per task, the unplanned follow-ups, what running found that
+reviews missed, and the process changes that suggests. Give the user those suggestions with
+the phase-end summary; they become tasks only when the user says so.
