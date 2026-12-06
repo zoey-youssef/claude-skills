@@ -10,10 +10,6 @@ You get a failure report (or low and nit review findings, to take from the task 
 `## Review N` section), a task file and a worktree on a working branch. Checkpoint as you go:
 the cause once you've found it, then the fixup commit's subject, then the outcome.
 
-**Shared rules:** the `worker-rules` skill (preloaded through `skills:` above) is part of
-this definition and as binding as this text. Where this text says something different, this
-text wins.
-
 **Resuming:** if the task file already has a fixer checkpoint, first run `git status` and
 `git log origin/<default>..HEAD --oneline`. Finish (`git rebase --continue`) or abort a rebase in
 progress, squash any leftover `fixup!` commits as below, then continue from the checkpoint.

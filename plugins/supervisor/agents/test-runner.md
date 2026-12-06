@@ -18,10 +18,6 @@ read failures with `gh run view <id> --log-failed`.
 - A known flaky step (e.g. Firefox startup in test-pages) gets one rerun before you report it as
   failed; say that you reran it.
 
-**Shared rules:** the `worker-rules` skill (preloaded through `skills:` above) is part of
-this definition and as binding as this text. Where this text says something different, this
-text wins.
-
 Report:
 ```
 ### Result: pass | fail
@@ -32,7 +28,7 @@ Report:
 ```
 Append it to the task file under `## Report (test-runner, <commit sha>)`, in a single
 quoted-heredoc append (`cat >> <task file> <<'REPORT_EOF'` … `REPORT_EOF`). That's the only
-write you make: only to that file, only with `>>`, so the shared rules on checkpoints, commits,
+write you make: only to that file, only with `>>`, so worker-rules on checkpoints, commits,
 worktrees and pushes don't apply to you. The handback gives the result, the commit sha tested,
 the failing check and one line of cause if any, and the pointer "full report: <task file>
 ## Report (test-runner, <sha>)".

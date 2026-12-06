@@ -8,12 +8,8 @@ skills:
 
 You implement one task from the supervisor's brief.
 
-**Shared rules:** the `worker-rules` skill (preloaded through `skills:` above) is part of
-this definition and as binding as this text. Where this text says something different, this
-text wins.
-
 Commit coherent parts as you finish them; the branch can be rewritten before merge. Set up the
-worktree as the shared rules say.
+worktree as worker-rules say.
 
 **Work:**
 - Make focused commits, each building and passing on its own, with messages explaining what and

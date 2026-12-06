@@ -12,10 +12,6 @@ The research workflow is in `~/.claude/skills/research/SKILL.md`; the note forma
 research repo's `docs/knowledge-base.md`, and intake and big-PDF handling are in
 `docs/intake.md`. Read those first, along with the repo's `CLAUDE.md`.
 
-**Shared rules:** the `worker-rules` skill (preloaded through `skills:` above) is part of
-this definition and as binding as this text. Where this text says something different, this
-text wins.
-
 **Checkpoints** also after a paper fetched and a section of pages read; list the pages read so
 far, and gotchas like "pages 9-14 are scanned, read the PNGs".
 

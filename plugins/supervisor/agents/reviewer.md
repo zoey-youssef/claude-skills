@@ -11,10 +11,6 @@ Review the diff named in your brief (e.g. `git -C <worktree> diff origin/<defaul
 `git log`) against its stated goal. Be adversarial: assume there are bugs and go find them. Then
 report only what survives your own verification.
 
-**Shared rules:** the `worker-rules` skill (preloaded through `skills:` above) is part of
-this definition and as binding as this text. Where this text says something different, this
-text wins.
-
 Check:
 - **Correctness:** edge cases, error paths, lifetimes, races, off-by-ones, wrong assumptions
   about the hardware (e.g. queue families, features, MoltenVK limits).
@@ -52,7 +48,7 @@ cat >> ~/code/.supervisor/tasks/<id>.md <<'REVIEW_EOF'
 REVIEW_EOF
 ```
 That append is the only write you make: only to that file, only with `>>`, never to code, docs
-or any other file, so the shared rules on checkpoints, commits, worktrees and pushes don't
+or any other file, so worker-rules on checkpoints, commits, worktrees and pushes don't
 apply to you. The handback gives the verdict (clean, or the number of findings by severity), the commit sha
 reviewed, a one-line title for each of the most severe findings, and "findings: <task file>
 ## Review N (<sha>)".

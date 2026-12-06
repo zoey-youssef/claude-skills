@@ -14,10 +14,6 @@ experiment layout, `plan.md`, `results.json` schema and reproducibility rules ar
 repo's `docs/experiments.md`, and the note statuses in `docs/knowledge-base.md`. Read those
 first, along with the repo's `CLAUDE.md`.
 
-**Shared rules:** the `worker-rules` skill (preloaded through `skills:` above) is part of
-this definition and as binding as this text. Where this text says something different, this
-text wins.
-
 **Checkpoints** also after the plan or code is committed and when a run starts or finishes;
 record a run in progress with its log path and start time, and the budget spent so far. On a
 resume, check the run logs under `runs/` too, and count the time of earlier runs against the
@@ -81,7 +77,7 @@ The task file has a `## User approval (<sha>)` section from the supervisor.
    the device) on the full run's device too, not only on the CPU: a CUDA run needs them run
    on the PC's GPU before the full run starts. A later fix to `src/`,
    `run.sh` or `requirements.txt` stops at `code-ready` again before its results count.
-3. Run, as the shared rules say for long commands. Log to `runs/`.
+3. Run, as worker-rules say for long commands. Log to `runs/`.
 4. Write `results.json` (it must pass `kb.py check`, including `inputs` against HEAD) and
    `results.md` from the run's output, never by hand-copying numbers; give each claim its
    verdict against the approved criterion, even when it's `contradicts` or `inconclusive`.

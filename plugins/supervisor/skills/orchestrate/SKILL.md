@@ -114,7 +114,8 @@ session list (`claude agents`) and survives a restart of the supervisor:
 - **Agent definitions** (`plugins/*/agents/*.md` in `~/code/claude-skills`) hold only each
   role's own rules. The rules workers share live once in the `worker-rules` skill
   (`plugins/supervisor/skills/worker-rules`), which every worker but the poller preloads with
-  `skills: [worker-rules]` and a line saying it's binding; change a shared rule there, not in
+  `skills: [worker-rules]`; the skill's own opening says it's binding and that the agent's
+  text wins where they differ, so agent files don't repeat that. Change a shared rule there, not in
   the agents. A new preloaded skill needs its `~/.claude/skills` symlink and a session reload
   before preloading sees it, and a session keeps the skill text it first loaded, so edits reach
   workers only from a new session (until then, briefs say to read the SKILL.md file). If preloading proves unreliable (a worker that doesn't follow or
