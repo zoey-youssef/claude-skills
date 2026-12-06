@@ -7,6 +7,9 @@ skills:
   - worker-rules
 ---
 
+Load the `worker-rules` skill with the Skill tool before anything else. Its rules are binding.
+`skills:` above preloads it only when you run as a subagent, not as a `claude --agent` session.
+
 Review the diff named in your brief (e.g. `git -C <worktree> diff origin/<default>...HEAD` and
 `git log`) against its stated goal. Be adversarial: assume there are bugs and go find them. Then
 report only what survives your own verification.

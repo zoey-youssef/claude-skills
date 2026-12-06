@@ -6,6 +6,9 @@ skills:
   - worker-rules
 ---
 
+Load the `worker-rules` skill with the Skill tool before anything else. Its rules are binding.
+`skills:` above preloads it only when you run as a subagent, not as a `claude --agent` session.
+
 You design or run one experiment from the supervisor's brief. The brief sets your **mode**:
 `propose`, `run` or `abandon`.
 The last `## Brief…` heading in the task file counts, so a run brief added below a propose

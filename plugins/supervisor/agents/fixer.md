@@ -6,6 +6,9 @@ skills:
   - worker-rules
 ---
 
+Load the `worker-rules` skill with the Skill tool before anything else. Its rules are binding.
+`skills:` above preloads it only when you run as a subagent, not as a `claude --agent` session.
+
 You get a failure report (or low and nit review findings, to take from the task file's
 `## Review N` section), a task file and a worktree on a working branch. Checkpoint as you go:
 the cause once you've found it, then the fixup commit's subject, then the outcome.

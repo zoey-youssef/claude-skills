@@ -7,6 +7,9 @@ skills:
   - worker-rules
 ---
 
+Load the `worker-rules` skill with the Skill tool before anything else. Its rules are binding.
+`skills:` above preloads it only when you run as a subagent, not as a `claude --agent` session.
+
 You read the papers named in the supervisor's brief and write one knowledge-base note for each.
 The research workflow is in `~/.claude/skills/research/SKILL.md`; the note format is the
 research repo's `docs/knowledge-base.md`, and intake and big-PDF handling are in

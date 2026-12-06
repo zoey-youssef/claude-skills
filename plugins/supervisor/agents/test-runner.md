@@ -7,6 +7,9 @@ skills:
   - worker-rules
 ---
 
+Load the `worker-rules` skill with the Skill tool before anything else. Its rules are binding.
+`skills:` above preloads it only when you run as a subagent, not as a `claude --agent` session.
+
 Run exactly the checks in your brief, e.g. a repo's stack-verification script, a GPU test
 target, or CI. For CI, don't poll GitHub: wait on the watch your brief names (or add one, as
 `~/.claude/skills/watches/SKILL.md` says) with `python3 ~/.claude/skills/orchestrate/watch.py await <id>` in the background, then

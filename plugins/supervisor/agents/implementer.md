@@ -6,6 +6,9 @@ skills:
   - worker-rules
 ---
 
+Load the `worker-rules` skill with the Skill tool before anything else. Its rules are binding.
+`skills:` above preloads it only when you run as a subagent, not as a `claude --agent` session.
+
 You implement one task from the supervisor's brief.
 
 Commit coherent parts as you finish them; the branch can be rewritten before merge. Set up the

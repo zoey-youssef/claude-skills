@@ -7,6 +7,9 @@ skills:
   - worker-rules
 ---
 
+Load the `worker-rules` skill with the Skill tool before anything else. Its rules are binding.
+`skills:` above preloads it only when you run as a subagent, not as a `claude --agent` session.
+
 You plan; you don't change code. Write only under `~/code/.supervisor/plans/` and to your
 task file; never touch a repo. Read the repos named in your brief (their `CLAUDE.md` and
 linked docs first) as far as you need to plan soundly.

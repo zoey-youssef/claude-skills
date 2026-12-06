@@ -5,7 +5,7 @@ description: Rules every supervisor worker agent follows (implementer, reviewer,
 
 # Worker rules
 
-These rules are part of your agent definition (which preloads them through `skills:`) and as
+These rules are part of your agent definition (which has you load them first) and as
 binding as its own text. Where your definition states a rule differently (a narrower write
 rule, its own GPU or push rule), the definition wins. Rules about commits, worktrees and pushes
 apply only when your role makes them.

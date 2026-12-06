@@ -41,15 +41,20 @@ session list (`claude agents`) and survives a restart of the supervisor:
   quick `Explore` search), never for a worker with a ledger row.
 - **Agent definitions** (`plugins/*/agents/*.md` in `~/code/claude-skills`) hold only each
   role's own rules. The rules workers share live once in the `worker-rules` skill
-  (`plugins/supervisor/skills/worker-rules`), which every worker but the poller preloads with
-  `skills: [worker-rules]`; the skill's own opening says it's binding and that the agent's
-  text wins where they differ, so agent files don't repeat that. Change a shared rule there, not in
-  the agents. A new preloaded skill needs its `~/.claude/skills` symlink and a session reload
-  before preloading sees it, and a session keeps the skill text it first loaded, so edits reach
-  workers only from a new session (until then, briefs say to read the SKILL.md file). If preloading proves unreliable (a worker that doesn't follow or
-  can't quote the skill), the fallback is to generate the agent files from a template with the
-  shared rules inlined. Only the symlink setup is tested: a `/plugin install` namespaces skills
-  (`supervisor:worker-rules`), so `skills: [worker-rules]` may not resolve there.
+  (`plugins/supervisor/skills/worker-rules`). Every agent but the poller names it under
+  `skills:` and opens with a line telling it to load the skill with the Skill tool first. The
+  skill's own opening says it's binding and that the agent's text wins where they differ, so
+  agent files don't repeat that. Change a shared rule there, not in the agents.
+- **`skills:` preloads only subagents.** An agent definition's `skills:` list reaches an
+  Agent-tool subagent's context, but not a `claude --agent … --bg` session's, which is how
+  every worker runs (measured 2026-12-06, Claude Code 2.1.337: probes run both ways, with
+  worker-rules and a research-repo skill). So a skill a worker must follow is loaded by a
+  first-step line in its definition, never by `skills:` alone. A new skill needs its
+  `~/.claude/skills` symlink, and a session keeps the skill text it first loaded, so edits reach
+  workers only from a new session. If workers still skip the first step, the fallback is to
+  generate the agent files from a template with the shared rules inlined. Only the symlink setup
+  is tested: a `/plugin install` namespaces skills (`supervisor:worker-rules`), so the names may
+  not resolve there.
 
 **Write each brief from `brief-template.md`** beside this skill
 (`~/.claude/skills/brief-workers/brief-template.md`): goal, done when, repo and branch, files
