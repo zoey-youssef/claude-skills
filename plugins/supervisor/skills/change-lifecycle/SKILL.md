@@ -116,7 +116,8 @@ description: The supervisor's loop for one change once a worker reports ready fo
      - preferences and decisions go in that repo's memory dir (see the `projects` memory).
        Those dirs load only in sessions started inside the repo, so read them yourself when
        planning work there and copy what matters into briefs;
-     - cross-project items go in the supervisor's memory;
+     - cross-project items go in the supervisor's memory, and facts about a machine (a tool's
+       path, a network block) in `~/code/.supervisor/environment.md`;
      - the reports' `Plan deltas` (where the code differs from `plans/<project>/`) go into
        the plan, so later briefs start from what was built.
    - Stop the worker if it's still running. Only now, with the row at `merged` and the learnings

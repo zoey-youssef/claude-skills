@@ -36,7 +36,8 @@ delegates and owns memory; workers go deep on one task each and are discarded af
 - `orchestrate` skill: the supervisor's core (when to delegate, which model, task graphs for
   parallel work, staying lean) and an index of the skills below, each loaded when its moment
   comes:
-  - `brief-workers`: spawning workers as background sessions, briefs, task files, handbacks;
+  - `brief-workers`: spawning workers as background sessions, briefs (a template, and
+    `orchestrate/brief_check.py` to check the paths a brief names exist), task files, handbacks;
   - `supervisor-state`: the ledger and `ledger.py`, task files, plans, decisions;
   - `supervisor-resume`: reconciling the ledger with git and CI after a restart;
   - `watches`: waiting on CI, files or schedules through `watch.py` and the poller;
@@ -118,7 +119,7 @@ docs define the formats.
   and `<name>` or `*` match any one component (deliberate exceptions go in `PATH_EXCEPTIONS` in
   `scripts/lint.py`);
 - every skill's tool tests, `plugins/*/skills/*/test_*.sh` (today `test_ledger.sh`,
-  `test_watch.sh` and `test_winpc.sh`), failing if there are none;
+  `test_brief_check.sh`, `test_watch.sh` and `test_winpc.sh`), failing if there are none;
 - with `--base <ref>` (e.g. `scripts/check.sh --base origin/main`): one version bump per change,
   so every plugin whose files changed since `<ref>` (untracked files included) has a higher
   `version` in its `plugin.json`.

@@ -23,7 +23,7 @@ moment comes (they're in `~/.claude/skills/<name>/SKILL.md`):
 | `change-lifecycle` | a worker reports, a review or CI result arrives, a branch is ready to merge, or a task is abandoned |
 
 `research` adds the research stages on top of these. The scripts (`ledger.py`, `watch.py`,
-`winpc` and their tests) stay in this skill's folder, `~/.claude/skills/orchestrate/`.
+`brief_check.py`, `winpc` and their tests) stay in this skill's folder, `~/.claude/skills/orchestrate/`.
 
 ## 1. Delegate or not
 

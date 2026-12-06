@@ -51,26 +51,23 @@ session list (`claude agents`) and survives a restart of the supervisor:
   shared rules inlined. Only the symlink setup is tested: a `/plugin install` namespaces skills
   (`supervisor:worker-rules`), so `skills: [worker-rules]` may not resolve there.
 
-Each brief contains:
-- **Repo and branch:** the absolute repo path and a descriptive working-branch name, e.g.
-  `zgal-growable-arrays`. Implementers make their own worktree at
-  `~/code/.supervisor/worktrees/<repo>/<branch>` (the supervisor runs from `~/code`, which isn't a git
-  repo, so the built-in worktree isolation doesn't apply).
-- **Goal and definition of done:** which tests must pass, and which docs to update.
-- **Context pointers, not dumps:**
-  - the repo's `CLAUDE.md` and the focused docs it links to;
-  - the memories that matter, copied or summarised, since workers don't load memory;
-  - the decisions the user already made.
-- **Shell gotchas worth a line when the task touches them:** the shell is zsh (brace a variable
-  before a `:`, `${SHA}:refs/...`; an unmatched glob is an error, not a literal); say
-  which exit code decides pass or fail.
-- **Constraints:** scope, and anything the user ruled out. Rules every worker already has
-  (the `worker-rules` skill: no `git stash`, the GPU slot claim, the gitlink check, commit
-  attribution from its own system reminder, the TheaterPC rules) aren't repeated; a brief adds
-  only task-specific rules.
-- **The report format** in the agent's definition. It's already there; just don't override it.
-- **The task file** `~/code/.supervisor/tasks/<id>.md`. Write the brief there first, then pass
-  its path. The worker appends checkpoints to it, which is what lets work resume.
+**Write each brief from `brief-template.md`** beside this skill
+(`~/.claude/skills/brief-workers/brief-template.md`): goal, done when, repo and branch, files
+owned and not to touch, contracts with pointers, context, environment, checks and constraints.
+Write it into the task file `~/code/.supervisor/tasks/<id>.md` first, where the worker appends
+its checkpoints, then check it before spawning:
+
+    python3 ~/.claude/skills/orchestrate/brief_check.py ~/code/.supervisor/tasks/<id>.md
+
+It checks that every absolute or `~/` path in the `## Brief` section exists, that each `Repo:`
+is a git repository and each path under `~/code/.supervisor/worktrees/` is in a git worktree
+(paths marked `(new)` or `(skip)` and placeholders are skipped); exit 1 lists what's missing. Fix the brief before spawning.
+
+**The environment file** `~/code/.supervisor/environment.md` holds each machine's facts that
+workers would otherwise rediscover: where `uv` and other tools are, the Python versions
+(`python3` against uv's), what worker shells' network can reach (package registries, Gradle,
+crates.io), memory limits for heavy builds, GPUs and SDKs. You write it and keep it current;
+briefs point at it instead of restating it.
 
 **Reports go to the task file, not your context.** Every worker appends its full report to the
 **end** of the task file under its own heading, `## Report (<agent>, <sha or date>)` (reviewers

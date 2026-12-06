@@ -70,6 +70,7 @@ So all orchestration state lives on disk, in `~/code/.supervisor/` (not memory, 
   `<task id>.md` per task or milestone. A brief points at the overview plus its own task's
   file, never "read the whole plan". Smaller plans stay one file, `plans/<project>.md`. Keep
   to two levels: each level is a lookup that relies on a one-line description.
+- **`environment.md`:** each machine's facts for briefs to point at (`brief-workers`).
 - **`decisions/<project>.md`:** the user's decisions and supervisor calls, settled, newest
   first. Read the project's file when planning or briefing there.
 - **Worktrees** (`worktrees/<repo>/<branch>`) keep the code, committed or not.
