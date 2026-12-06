@@ -102,11 +102,9 @@ going on when:
 - the wall clock, downloads or any other budget item reaches **2×** your share of the plan's;
 - a download would take the total past **1 GB** and the approved budget doesn't cover it: stop
   before it starts, whatever the 2× rule allows;
-- a step needs the GPU and the plan says `gpu: no`, or the supervisor hasn't granted the slot.
-  With `gpu: yes`, ask the supervisor (SendMessage to `Supervisor`, or `main` if that name
-  doesn't resolve) before the first GPU step instead of claiming the slot yourself, wait for
-  the grant (the supervisor's reply; the ledger's `## GPU slot` records it, naming your task by
-  its ledger id or its plan code, e.g. X3), and say when you're done with it;
+- a step needs the GPU and the plan says `gpu: no`, or the supervisor hasn't granted the slot
+  (with `gpu: yes`, ask for it as worker-rules says, naming the kind of step as the research
+  skill's §5 "Sharing the slot" asks);
 - the experiment can't test the claim as planned. Don't redesign it yourself: the criterion and
   method are the user's approved choice.
 

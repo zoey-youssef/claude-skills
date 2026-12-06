@@ -187,7 +187,7 @@ stay out of the templates.
 ## Brief (run)
 - Mode: run. Resume the worktree from the checkpoints above.
 - First commit: fill `approved: <user> <YYYY-MM-DD>` and set `status: approved` in plan.md, plus only the changes the User approval section requests and what kb.py index regenerates.
-- GPU: <not allowed | allowed only after the supervisor grants the slot; ask (SendMessage to "Supervisor", or "main" if that name doesn't resolve) first and say when done>.
+- GPU: <not allowed | allowed under the GPU slot, asked for as worker-rules says>.
 - Code review: implement and commit the code and the smoke first, then stop with `### Status: code-ready`. Run the full experiment (and take GPU time beyond the smoke) only after `## Code review clean (<HEAD sha7>)` is in this file.
 - Waiting on a TheaterPC run: as §5 says.
 - Setup gotchas: `python -u` so logs aren't buffered; pin the full resolved dependency set in `requirements.txt` (`uv pip freeze`), not just the top-level packages; ale-py only in the experiment's venv; a resizer named "area" isn't necessarily cv2 `INTER_AREA`, so compare at native size (docs/experiments.md); make each correctness check able to fail (a check true by construction proves nothing).
@@ -347,10 +347,9 @@ clean code review):
   downloads). A plan that budgets more than 1 GB says so in its report, so the user sees it at
   approval.
 - GPU work follows the ledger's `## GPU slot` (one Mac GPU workload at a time). The experimenter
-  asks the supervisor (SendMessage to "Supervisor", or "main" if that name doesn't resolve) before any GPU step, waits for the grant (the
-  supervisor's reply; the slot's `Holder:` records it, naming the task by its ledger id or its
-  plan code, e.g. X3), and says when it's done. With `gpu: no` in the plan, or no
-  grant, it stops and reports `blocked` instead of running.
+  asks for it as worker-rules says, and the supervisor grants it as orchestrate's ledger
+  reference says. With `gpu: no` in the plan, or no grant, it stops and reports `blocked`
+  instead of running.
 - **Sharing the slot** (user 2026-11-24): the slot is exclusive for any step that measures speed
   (latency, throughput, timing cells). Small steps (under about 1 GB of memory) that measure
   only scores or behaviour may share it with the holder, provided the holder isn't timing at the

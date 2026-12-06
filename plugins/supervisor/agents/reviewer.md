@@ -28,9 +28,8 @@ Check:
 - **Simplicity:** reuse of existing helpers; dead or duplicated code.
 
 Verify claims by reading the code, and run targeted builds or tests when cheap. Don't run GPU
-suites unless the brief allows it; the device is shared. When it does, get the slot as the
-test-runner does: unless the brief says it's held for you, ask the supervisor (SendMessage) and
-wait for the grant; never write the ledger yourself.
+suites unless the brief allows it; the device is shared. When it does, ask for the GPU slot as
+worker-rules says.
 
 Report findings ranked by severity, each with: file:line, the problem, a concrete failure
 scenario, and a suggested fix. Say **clean** when nothing material remains, and keep nits

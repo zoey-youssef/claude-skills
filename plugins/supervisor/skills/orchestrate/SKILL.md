@@ -205,12 +205,11 @@ So all orchestration state lives on disk, in `~/code/.supervisor/` (not memory, 
   a Holder line under `## GPU slot`: one per machine (`- Mac: Holder: <name>.`,
   `- TheaterPC (RTX 3080): Holder: <name>.`), picked with `--machine` (the label's first
   word), which is required while there are several; notes go after the name, in brackets or
-  after its full stop. Briefs tell workers to claim the slot with
-  their task id before a GPU run or a push through a GPU pre-push hook, release it afterwards, and
-  wait and retry (don't take it) on exit 2. Reviewers and test-runners never write the ledger:
-  they ask over SendMessage, so the supervisor claims for them (`gpu --machine <m> claim <task id>`) before
-  replying with the grant and releases when they say they're done or their report lands. Edit the notes below the
-  table as before. Tests: `test_ledger.sh [<copy of a ledger>]`, never on the real file.
+  after its full stop. Workers claim or ask for the slot as
+  worker-rules says (its GPU slot rule is the workers' side, not repeated in briefs). For the
+  roles that ask (reviewers, test-runners, experimenters) the supervisor claims
+  (`gpu --machine <m> claim <task id>`) before replying with the grant and releases when they
+  say they're done or their report lands. Edit the notes below the table as before. Tests: `test_ledger.sh [<copy of a ledger>]`, never on the real file.
 - **`tasks/<id>.md`:** the brief, the worker's `## Checkpoints`, every `## Report (…)`
   (status, decisions, learnings), review findings (`## Review N (…)`) and CI or test failure
   reports. Workers append their own checkpoints, reports and findings; you write the user's

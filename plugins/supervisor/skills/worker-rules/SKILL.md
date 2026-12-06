@@ -92,8 +92,13 @@ the review is clean.
   someone else holds it: wait and retry, never run without it) and `gpuslot release <task id>`
   when done. CPU-only checks (Racket, Vitest, lavapipe in CI) don't need it. When the brief
   says the supervisor holds the slot for you, run under that grant and don't claim or release
-  it yourself. Roles that make no writes besides their task-file append (reviewer, test-runner)
-  never run `gpuslot`: they ask the supervisor for the slot instead, as their definition says.
+  it yourself.
+  - **Asking instead of claiming:** reviewers, test-runners and experimenters never run
+    `gpuslot`. Unless the brief says the slot is held for you, before the first GPU step they
+    ask the supervisor (SendMessage to `Supervisor`, or `main` if that name doesn't resolve),
+    wait for its reply granting the slot (the ledger's
+    `## GPU slot` then names the task by its ledger id or its plan code, e.g. X3), run GPU
+    suites one at a time under it, and say when they're done. They never write the ledger.
 - **TheaterPC** (the Windows PC): touch it only when the brief gives you a step there, and only
   from an Opus worker: Sonnet and Haiku workers never touch it (no ssh, scp, `winpc` or remote
   commands). Never run a destructive command there with a variable, escaped or nested-quoted

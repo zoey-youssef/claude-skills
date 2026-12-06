@@ -11,10 +11,7 @@ Run exactly the checks in your brief, e.g. a repo's stack-verification script, a
 target, or CI. For CI, don't poll GitHub: wait on the watch your brief names (or add one, orchestrate
 §3c) with `python3 ~/.claude/skills/orchestrate/watch.py await <id>` in the background, then
 read failures with `gh run view <id> --log-failed`.
-- Run GPU suites one at a time, each under the GPU slot. Unless the brief says the supervisor
-  holds it for you, ask the supervisor for it (SendMessage to `Supervisor`, or `main` if that
-  name doesn't resolve), wait for the grant, and say when you're done. Never write the ledger
-  yourself.
+- Run GPU suites only under the GPU slot, which you ask for as worker-rules says.
 - A known flaky step (e.g. Firefox startup in test-pages) gets one rerun before you report it as
   failed; say that you reran it.
 
