@@ -102,7 +102,28 @@ docs define the formats.
 
 1. Create `plugins/<name>/.claude-plugin/plugin.json` and `plugins/<name>/skills/<name>/SKILL.md`.
 2. Add an entry for it to `plugins` in `.claude-plugin/marketplace.json`.
-3. Check it with `claude plugin validate .`
+3. Check it with `scripts/check.sh` (see below).
+
+## Checks
+
+`scripts/check.sh` runs every check, prints each failure and exits 1 if any failed:
+
+- `claude plugin validate --strict` on the marketplace and on each plugin (skipped with a
+  warning when the `claude` CLI isn't installed, except in CI);
+- every `SKILL.md` and agent file has YAML frontmatter that parses, with `name` and
+  `description` (quote a value that contains `: `; `claude plugin validate` doesn't catch it);
+- every agent's `skills:` entry is a skill directory in the repo;
+- every path cited in skills, agents and this README exists: `~/.claude/skills/<x>/...` and
+  `~/.claude/agents/<x>.md` map to the plugin's directory, `orchestrate/...` to that skill's,
+  and `<name>` or `*` match any one component (deliberate exceptions go in `PATH_EXCEPTIONS` in
+  `scripts/lint.py`);
+- every skill's tool tests, `plugins/*/skills/*/test_*.sh` (today `test_ledger.sh`,
+  `test_watch.sh` and `test_winpc.sh`), failing if there are none;
+- with `--base <ref>` (e.g. `scripts/check.sh --base origin/main`): one version bump per change,
+  so every plugin whose files changed since `<ref>` (untracked files included) has a higher
+  `version` in its `plugin.json`.
+
+It needs `git`, `python3` with PyYAML and the `claude` CLI.
 
 ## License
 
