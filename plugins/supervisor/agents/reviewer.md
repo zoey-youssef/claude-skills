@@ -2,7 +2,7 @@
 name: reviewer
 description: Adversarial code reviewer for a working branch's diff. Hunts for bugs, missing tests, validation and sync hazards, rule violations and doc drift; verifies before reporting. Doesn't edit code; appends its findings to the task file.
 model: opus
-tools: Read, Grep, Glob, Bash, Agent, SendMessage
+tools: Read, Grep, Glob, Bash, Agent, SendMessage, Skill
 skills:
   - worker-rules
 ---

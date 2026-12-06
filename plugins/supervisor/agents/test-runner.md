@@ -2,7 +2,7 @@
 name: test-runner
 description: Runs builds, test suites, stack verification or watches CI, and returns a compact pass/fail summary with the first failure. Doesn't fix anything.
 model: sonnet
-tools: Read, Grep, Glob, Bash, Monitor, SendMessage
+tools: Read, Grep, Glob, Bash, Monitor, SendMessage, Skill
 skills:
   - worker-rules
 ---
