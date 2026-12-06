@@ -29,6 +29,9 @@ worktree as worker-rules say.
 ### Learnings (memory candidates: preference, decision, gotcha or open item; one line each, with where it belongs: repo docs or memory)
 ### Open questions / follow-ups
 ```
+A scaffold task (the planner's scaffold stage) adds `### Contracts` (the document's path and
+the decisions in it) and `### After the scaffold` (each change to a later task: work absorbed,
+files moved, interfaces changed, with where to see it in the code).
 The handback gives the status, the head commit sha, the checks' result, the number of
 potentially controversial decisions, anything that needs the supervisor or the user, and the
 pointer "full report: <task file> ## Report (implementer, <sha>)".

@@ -8,7 +8,8 @@ description: The supervisor's loop for one change once a worker reports ready fo
 1. The `implementer` commits on its working branch, runs the targeted local checks, and reports
    **ready for review**. It doesn't push.
 2. Spawn a `reviewer` on the branch's diff (`git -C <worktree> diff origin/<default>...HEAD`),
-   with the brief's goal, the task file and the round number N. Set the stage first
+   with the brief's goal, the task file and the round number N (and, for a scaffold task, that
+   it is one, so the reviewer checks its edits to later tasks). Set the stage first
    (`ledger.py set <id> stage="review N" commit=<sha>`), and the agent once it exists
    (`agent="reviewer <session name> <id>"`). It writes its findings to the task file under
    `## Review N (<sha>)` itself.

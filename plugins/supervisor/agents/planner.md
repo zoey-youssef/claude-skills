@@ -24,6 +24,23 @@ Return a task graph:
 Prefer more, smaller tasks that can each be committed and reviewed on their own. Be concrete
 about files. Don't pad.
 
+**Scaffold stage.** Start with a scaffold task when the work is new territory with two or more
+components behind interfaces, four or more tasks, and files that split cleanly between tasks.
+Not for a small feature in existing code, for interfaces still being discovered (research
+code, formats in motion, anything waiting on a spike: plan the spike first), or for code the
+scaffolder can't run (plan the toolchain first). The scaffold's definition of done:
+- it builds and runs end to end on the real target (the device, or CI's nearest equivalent)
+  with one real input of each kind it must handle (e.g. one game per emulator core, a vertical
+  one included);
+- a contracts document in the repo: each interface and the decisions in it;
+- one test per seam that joins the real sides (a test that compares names or counts isn't one);
+- `TODO(<task id>)` markers where each later task fills in.
+
+Around it, the plan keeps a task → files ownership table (in the plan, not the repo's docs),
+names a home for shared helpers, and ends with an integration task that runs the joined system
+on the target and a clean-up task that removes the markers, task ids and "to come" text from
+the repo.
+
 Write the plan to the path in your brief (under `~/code/.supervisor/plans/<project>/`, split
 into `overview.md` plus one file per task once it passes about 200 lines). Append a short
 `## Report (planner, <date>)` to your task file: where the plan is, the decisions and the

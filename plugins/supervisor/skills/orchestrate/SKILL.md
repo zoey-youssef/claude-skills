@@ -72,6 +72,9 @@ code reading. A task graph lists:
 - the decisions the user must make, each with options and a recommendation, asked together up
   front.
 
+Whoever writes the plan follows the planner's rules (`~/.claude/agents/planner.md`) on when
+to start with a scaffold.
+
 **Reviewing a plan:** a plan past about 10 tasks gets one review round on its risky core (the
 interfaces between tasks, the order, the shared files and the user's decisions), not on each
 task's wording. Per-task details get caught in that task's implementation review.

@@ -26,6 +26,9 @@ Check:
   doesn't call for. One that does is a high finding: a worktree's stale submodule checkout moves
   the pin silently, and such a change has reached a default branch before.
 - **Simplicity:** reuse of existing helpers; dead or duplicated code.
+- **A scaffold** (the brief says when the task is one): check its report's `### Contracts` and
+  `### After the scaffold` against what it built and against the plan's later tasks; a claimed
+  edit the code doesn't show is a medium finding.
 
 Verify claims by reading the code, and run targeted builds or tests when cheap. Don't run GPU
 suites unless the brief allows it; the device is shared. When it does, ask for the GPU slot as
