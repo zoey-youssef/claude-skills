@@ -1,0 +1,73 @@
+---
+name: supervisor-state
+description: Where the supervisor keeps all orchestration state in ~/code/.supervisor so everything can resume - ledger.md rows and stages, editing them with ledger.py (GPU slot grants included), task files, plans and decisions. Load before editing the ledger or a task file, or writing a plan or decision.
+---
+
+# Keep state durable
+
+A session can be interrupted at any moment. Background workers outlive the supervisor, but they can
+stop or fail too, and nothing in a worker's context is safe until it's on disk.
+So all orchestration state lives on disk, in `~/code/.supervisor/` (not memory, not a repo):
+
+- **`ledger.md`:** one row per active task:
+  - id (`<repo>-<branch>`, unique across repos), repo, branch, worktree;
+  - agent: the type and its background session's name and id (`implementer site-ktor3 dc049bc1`),
+    plus `(fable)` or `(sonnet)` where the model isn't the definition's;
+  - stage: `planned` | `implementing` | `review N` (reviewer running) | `addressing N`
+    (implementer on findings) | `fixing` | `pushed` | `ci` | `awaiting-merge` | `approved` |
+    `merging` | `merged` (absorb pending) | `blocked` | `stalled (rate limit, resets HH:MM)` |
+    `abandoned`, plus `awaiting-approval`
+    (a plan waiting for the user) and `reproducing` (a rerun before review) for research
+    experiments, as the `research` skill describes;
+  - commit: the exact sha under review or CI, which is what may be merged (this is orchestration
+    state, not memory, so a hash is fine here);
+  - CI run ids;
+  - next action.
+
+  Below the table: the GPU slot, the task graph's batches, the user's pending decisions, and
+  open follow-ups. The SessionStart hook loads the whole ledger every session, so it holds only
+  live state. Decisions go in `decisions/<project>.md`, one line each, with the date, and the
+  ledger keeps a one-line pointer per project. When a section below the table passes about 30
+  lines, move what's settled into that project's file. Drop a follow-up once it's queued as a
+  task or done. **Update it at every transition, before acting on it:** spawning,
+  each report, each review round, a push, CI starting or finishing, asking the user, their
+  answer. So a stage means "intended, maybe not finished", and every step must be safe to repeat.
+
+  **Edit rows with `ledger.py`**, not sed or Edit. It sits in the orchestrate skill's folder;
+  call it by its full path, `~/.claude/skills/orchestrate/ledger.py`. It needs no Read first,
+  exits non-zero with a message when the id matches no row or several, refuses `|` and newlines in values, locks
+  (`.ledger.md.lock`, failing after 10 s if the holder hangs) so parallel calls don't lose
+  updates, and replaces the file atomically:
+  ```
+  ledger.py add <id> repo=<repo> branch=<branch> worktree=<path> agent=implementer stage=implementing next-action="…"
+  ledger.py set <id> stage="review 1" commit=<sha> next-action="…"
+  ledger.py show <id>
+  ledger.py delete <id>
+  ledger.py gpu --machine mac show              # prints the holder, or none
+  ledger.py gpu --machine mac claim <holder>    # exit 2 if someone else holds it
+  ledger.py gpu --machine theaterpc release <holder>  # exit 2 if someone else holds it
+  ```
+  Fields are the column names, case-insensitive, with `-` for spaces (`ci`, `next-action`); an
+  empty value stores `—`. `add` creates the ledger if it's missing. The `gpu` commands edit
+  a Holder line under `## GPU slot`: one per machine (`- Mac: Holder: <name>.`,
+  `- TheaterPC (RTX 3080): Holder: <name>.`), picked with `--machine` (the label's first
+  word), which is required while there are several; notes go after the name, in brackets or
+  after its full stop. Workers claim or ask for the slot as
+  worker-rules says (its GPU slot rule is the workers' side, not repeated in briefs). For the
+  roles that ask (reviewers, test-runners, experimenters) the supervisor claims
+  (`gpu --machine <m> claim <task id>`) before replying with the grant and releases when they
+  say they're done or their report lands. Edit the notes below the table as before. Tests:
+  `test_ledger.sh [<copy of a ledger>]` in the same folder, never on the real file.
+- **`tasks/<id>.md`:** the brief, the worker's `## Checkpoints`, every `## Report (…)`
+  (status, decisions, learnings), review findings (`## Review N (…)`) and CI or test failure
+  reports. Workers append their own checkpoints, reports and findings; you write the user's
+  decisions there **before** acting on them or spawning the next worker.
+  Nothing a later step needs may live only in your context.
+- **`plans/<project>/`:** a task graph past about 200 lines is split into `overview.md`
+  (goal, findings, architecture, batches, decisions, risks: what every task shares) and one
+  `<task id>.md` per task or milestone. A brief points at the overview plus its own task's
+  file, never "read the whole plan". Smaller plans stay one file, `plans/<project>.md`. Keep
+  to two levels: each level is a lookup that relies on a one-line description.
+- **`decisions/<project>.md`:** the user's decisions and supervisor calls, settled, newest
+  first. Read the project's file when planning or briefing there.
+- **Worktrees** (`worktrees/<repo>/<branch>`) keep the code, committed or not.

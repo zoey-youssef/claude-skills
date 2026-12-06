@@ -33,9 +33,15 @@ It only runs when you invoke it, never on its own.
 A supervisor/worker workflow. The main session (run from `~/code`, across all repos) plans,
 delegates and owns memory; workers go deep on one task each and are discarded afterwards.
 
-- `orchestrate` skill: when to delegate, task graphs for parallel work, worker briefs, and the
-  change lifecycle (implement on a working branch, adversarial review loop, push, green CI, ask
-  to merge, absorb learnings, clean up).
+- `orchestrate` skill: the supervisor's core (when to delegate, which model, task graphs for
+  parallel work, staying lean) and an index of the skills below, each loaded when its moment
+  comes:
+  - `brief-workers`: spawning workers as background sessions, briefs, task files, handbacks;
+  - `supervisor-state`: the ledger and `ledger.py`, task files, plans, decisions;
+  - `supervisor-resume`: reconciling the ledger with git and CI after a restart;
+  - `watches`: waiting on CI, files or schedules through `watch.py` and the poller;
+  - `change-lifecycle`: implement on a working branch, adversarial review loop, push, green
+    CI, ask to merge, absorb learnings, clean up.
 - Agents: `planner`, `implementer` and `reviewer` (Opus), `test-runner` and `fixer` (Sonnet),
   `helper` (Haiku, non-technical tasks), and `poller` (Haiku, the one long-lived waiter that runs
   every `watch.py` watch: CI, shell conditions, schedules). Implementers work in their own
@@ -64,7 +70,7 @@ than installed). It matches the cwd exactly, so sessions in subdirectories stay 
 ```json
 "hooks": {
   "SessionStart": [{ "hooks": [{ "type": "command", "timeout": 10, "command":
-    "f=\"$HOME/code/.supervisor/ledger.md\"; [ \"$(jq -r .cwd)\" = \"$HOME/code\" ] && [ -f \"$f\" ] && { echo \"Supervisor ledger ($f). Load the orchestrate skill, reconcile each row with git/gh, then resume:\"; cat \"$f\"; }; exit 0"
+    "f=\"$HOME/code/.supervisor/ledger.md\"; [ \"$(jq -r .cwd)\" = \"$HOME/code\" ] && [ -f \"$f\" ] && { echo \"Supervisor ledger ($f). Load the orchestrate and supervisor-resume skills, reconcile each row with git/gh, then resume:\"; cat \"$f\"; }; exit 0"
   }] }]
 }
 ```
@@ -82,7 +88,7 @@ into it. The knowledge base and experiments live in a separate repo (`~/code/res
 docs define the formats.
 
 - `research` skill: the stages (intake, read, note review, propose, the user's approval, run,
-  reproduction by a test-runner, experiment review, absorb) on the `orchestrate` lifecycle,
+  reproduction by a test-runner, experiment review, absorb) on the supervisor's `change-lifecycle`,
   brief templates, reviewer checklists for notes (every claim checked against its cited page)
   and experiments (criterion fixed in advance, reproducible, numbers match the logs), budgets
   (stop at 2×, ask before downloads past 1 GB), the GPU slot, and searching the knowledge base

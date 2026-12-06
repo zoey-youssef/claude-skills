@@ -1,13 +1,14 @@
 ---
 name: research
-description: How the supervisor runs research work in ~/code/research - paper intake, reader tasks that write knowledge-base notes, note review, experiment proposals the user approves, experimenter runs, and recording results back into the knowledge base. Load together with orchestrate before reading papers, searching the knowledge base, or proposing or running an experiment.
+description: How the supervisor runs research work in ~/code/research - paper intake, reader tasks that write knowledge-base notes, note review, experiment proposals the user approves, experimenter runs, and recording results back into the knowledge base. Load together with orchestrate (and the supervisor skills it indexes, as each is needed) before reading papers, searching the knowledge base, or proposing or running an experiment.
 ---
 
 # Research workflow
 
-This skill adds research stages to the `orchestrate` lifecycle; it doesn't replace it. Load
-`orchestrate` too: the ledger, task files, checkpoints, review loop, push, CI and merge work
-exactly as there. What differs is the agents (`reader`, `experimenter`), the review checklists,
+This skill adds research stages to the supervisor's change lifecycle; it doesn't replace it.
+Load `orchestrate` too, and the skills it indexes as each is needed: the ledger and task files
+(`supervisor-state`), resuming (`supervisor-resume`), briefs (`brief-workers`) and the review
+loop, push, CI and merge (`change-lifecycle`) work exactly as there. What differs is the agents (`reader`, `experimenter`), the review checklists,
 two user checkpoints, and budgets.
 
 The knowledge base (KB) and experiments live in the research repo, `~/code/research`
@@ -36,7 +37,7 @@ one as not written yet, follow that format by hand, as it says.
 | 6b. Run and record | `experimenter`, run mode | same | `## Report (experimenter, <sha>)`, ready-for-review |
 | 7a. Reproduce | `test-runner`, reproduction brief (§3) | same | `## Report (test-runner, repro <sha>)`: the rerun reproduces, as `docs/experiments.md` "Reproducing" defines it |
 | 7b. Experiment review | `reviewer`, experiment checklist (§4), given the 7a report | same | clean, then push, CI, user's merge |
-| 8. Absorb | supervisor | — | as orchestrate step 7, plus §7 |
+| 8. Absorb | supervisor | — | as `change-lifecycle` step 7, plus §7 |
 
 Reviewers never run anything (their only write is the findings append): they judge
 reproducibility from the test-runner's 7a report and the committed results and logs. What binds
@@ -67,7 +68,7 @@ sees the note at merge.
 **Task ids** are `research-<branch>`, e.g. `research-paper-bridson2007poisson`. Worktrees are
 `~/code/.supervisor/worktrees/research/<branch>`, as for any repo.
 
-**Ledger stages:** the orchestrate stages, plus `awaiting-approval` (a `plan.md` waiting for the
+**Ledger stages:** the `supervisor-state` stages, plus `awaiting-approval` (a `plan.md` waiting for the
 user; next action "ask the user"), `code-review N` (the experiment's code is under review
 before its full run) and `reproducing` (the 7a test-runner is rerunning the experiment). The propose, run and abandon modes of one experiment share a task id, branch and
 task file; each is a fresh `experimenter` spawn. Transitions:
@@ -79,17 +80,17 @@ task file; each is a fresh `experimenter` spawn. Transitions:
 - the user rejects the plan: write `## Brief (abandon)` with the reason, set `implementing` and
   spawn the experimenter, which sets `status: abandoned`; the plan then goes through review and
   merge like any change, since abandoned plans stay in the repo. Dropping the branch instead is
-  orchestrate's "abandoning a task", with the user's OK;
+  `change-lifecycle`'s "abandoning a task", with the user's OK;
 - the run's report with `### Status: code-ready`: `code-review N`, commit = its head sha, and
   spawn the reviewer with the experiment code checklist (§4) before any full run or GPU time.
   Findings go back to the experimenter (`addressing N`, its fixes end at `code-ready` again);
-  the orchestrate review-round cap applies. Clean: write `## Code review clean (<sha>)` to the
+  the `change-lifecycle` review-round cap applies. Clean: write `## Code review clean (<sha>)` to the
   task file, set `implementing` and resume the experimenter, which then runs. A fix that changes
   `src/`, `run.sh` or `requirements.txt` after the full run started goes through a code review
   of that diff before its results count;
 - the run's ready-for-review report: `reproducing`, commit = its head sha, and spawn the 7a
   test-runner (granting the GPU slot first with `gpu: yes`, released when its report lands);
-  its report: `review N`, as orchestrate step 2 (exploratory results go straight to
+  its report: `review N`, as `change-lifecycle` step 2 (exploratory results go straight to
   `review N`). A 7a report that stopped over budget (`### Result: fail`, reason over-budget) sets
   `blocked` and asks the user instead, since raising the reproduction's share is their call;
   it doesn't count as a repro report for the resume and reuse rules below;
@@ -98,17 +99,17 @@ task file; each is a fresh `experimenter` spawn. Transitions:
   ready-for-review, go to `reproducing` if the head's `inputs` or `results.json` differ from the
   last 7a report's, then `review N+1`; otherwise straight to `review N+1`.
 
-**Resuming** follows orchestrate 3b, with `reader` and `experimenter` in place of `implementer`
+**Resuming** follows `supervisor-resume`, with `reader` and `experimenter` in place of `implementer`
 in the report greps (`## Report (reader|experimenter, <first 7 chars of HEAD>`). At
 `awaiting-approval`, check the task file for the approval of the head commit
 (`grep -n '^## User approval (<first 7 chars of HEAD>' <task file>`): if it's there, set
 `implementing` and spawn the run; otherwise re-ask the user. At `code-review N`, a clean review is
 `grep -n '^## Code review clean (<first 7 chars of HEAD>' <task file>`: if it matches, set
-`implementing` and resume the run; otherwise go on as orchestrate 3b does for `review N`. At `reproducing`, the 7a run is
+`implementing` and resume the run; otherwise go on as `supervisor-resume` does for `review N`. At `reproducing`, the 7a run is
 done when `grep -n '^## Report (test-runner, repro <first 7 chars of HEAD>' <task file>`
 matches a report that finished (not one stopped over budget): go to `review N`; otherwise spawn
 a fresh 7a test-runner. The `repro` in the heading keeps it from passing for a CI report at `ci`.
-Wherever 3b would go to `review N` or `N+1` for a run-mode experiment whose results aren't
+Wherever `supervisor-resume` would go to `review N` or `N+1` for a run-mode experiment whose results aren't
 exploratory, go to `reproducing` instead unless a repro report's `inputs` and
 `results.json` ids equal HEAD's.
 
@@ -144,7 +145,7 @@ exploratory, go to `reproducing` instead unless a repro report's `inputs` and
 
 ## 3. Brief templates
 
-Write the brief to the task file (orchestrate §3), then spawn with its path. Rules every worker
+Write the brief to the task file (`brief-workers`), then spawn with its path. Rules every worker
 already has (worker-rules: commit attribution, no push before a clean review, the waiting rules)
 stay out of the templates.
 
@@ -233,7 +234,7 @@ committed `results.json` as above. The research repo's `docs/experiments.md` "Th
 section has the commands and the Windows gotchas; point the brief at it rather than restating
 them. Wait on the run as §5 says.
 
-**Reviewer:** the orchestrate brief, plus "apply the <note | abandoned plan | experiment>
+**Reviewer:** the `change-lifecycle` reviewer brief, plus "apply the <note | abandoned plan | experiment>
 checklist in `~/.claude/skills/research/SKILL.md` §4" and, where judging it needs a paper the KB lacks, list it
 under `### Papers to pull` instead of guessing". For a note, give the PDF path and the
 page renders the reader left in `<main>/papers/<id>/pages/`. For an experiment, give the 7a
@@ -347,8 +348,8 @@ clean code review):
   downloads). A plan that budgets more than 1 GB says so in its report, so the user sees it at
   approval.
 - GPU work follows the ledger's `## GPU slot` (one Mac GPU workload at a time). The experimenter
-  asks for it as worker-rules says, and the supervisor grants it as orchestrate's ledger
-  reference says. With `gpu: no` in the plan, or no grant, it stops and reports `blocked`
+  asks for it as worker-rules says, and the supervisor grants it as `supervisor-state`'s
+  ledger reference says. With `gpu: no` in the plan, or no grant, it stops and reports `blocked`
   instead of running.
 - **Sharing the slot** (user 2026-11-24): the slot is exclusive for any step that measures speed
   (latency, throughput, timing cells). Small steps (under about 1 GB of memory) that measure
@@ -388,7 +389,7 @@ and line ranges in briefs, not the text.
 
 ## 7. Absorbing research work
 
-On top of orchestrate step 7:
+On top of `change-lifecycle` step 7:
 - the knowledge itself is in the KB, committed and reviewed; don't copy it into memory;
 - the reader's "papers worth reading next" go to the user as a choice (stage 1), not into a
   queue of reads; a research worker's `### Papers to pull` are queued (§2);
