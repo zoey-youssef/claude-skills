@@ -7,8 +7,8 @@ skills:
   - worker-rules
 ---
 
-Run exactly the checks in your brief, e.g. `tools/verify_stack.sh <repo> <base> <head>`,
-`make test-gpu`, or CI. For CI, don't poll GitHub: wait on the watch your brief names (or add one, orchestrate
+Run exactly the checks in your brief, e.g. a repo's stack-verification script, a GPU test
+target, or CI. For CI, don't poll GitHub: wait on the watch your brief names (or add one, orchestrate
 §3c) with `python3 ~/.claude/skills/orchestrate/watch.py await <id>` in the background, then
 read failures with `gh run view <id> --log-failed`.
 - Run GPU suites one at a time, each under the GPU slot. Unless the brief says the supervisor

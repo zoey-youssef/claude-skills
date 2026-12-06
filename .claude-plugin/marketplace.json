@@ -13,7 +13,7 @@
     {
       "name": "supervisor",
       "source": "./plugins/supervisor",
-      "description": "Supervisor/worker workflow: worker agents (planner, implementer, reviewer, test-runner, fixer, helper) and the orchestrate skill for delegating, review, CI and merges."
+      "description": "Supervisor/worker workflow: worker agents (planner, implementer, reviewer, test-runner, fixer, helper, poller) and the orchestrate skill for delegating, review, CI and merges."
     },
     {
       "name": "research",

@@ -37,8 +37,9 @@ delegates and owns memory; workers go deep on one task each and are discarded af
   change lifecycle (implement on a working branch, adversarial review loop, push, green CI, ask
   to merge, absorb learnings, clean up).
 - Agents: `planner`, `implementer` and `reviewer` (Opus), `test-runner` and `fixer` (Sonnet),
-  `helper` (Haiku, non-technical tasks). Implementers work in their own worktrees under
-  `~/code/.supervisor/worktrees/<repo>/<branch>`.
+  `helper` (Haiku, non-technical tasks), and `poller` (Haiku, the one long-lived waiter that runs
+  every `watch.py` watch: CI, shell conditions, schedules). Implementers work in their own
+  worktrees under `~/code/.supervisor/worktrees/<repo>/<branch>`.
 - `worker-rules` skill: the rules all workers share (worktrees, checkpoints, git, the GPU slot,
   TheaterPC, the review loop, the handback), written once and preloaded by every agent but the
   poller, so each agent file holds only its role's rules.
@@ -86,9 +87,9 @@ docs define the formats.
   and experiments (criterion fixed in advance, reproducible, numbers match the logs), budgets
   (stop at 2×, ask before downloads past 1 GB), the GPU slot, and searching the knowledge base
   without loading it whole.
-- Agents (Opus): `reader` writes one note per paper with every claim referenced, and lists
-  papers worth reading next without fetching them; `experimenter` proposes a `plan.md` and stops
-  for approval, then runs it within the budget and writes `results.json` and `results.md`.
+- Agents: `reader` (Sonnet) writes one note per paper with every claim referenced, and lists
+  papers worth reading next without fetching them; `experimenter` (Opus) proposes a `plan.md`
+  and stops for approval, then runs it within the budget and writes `results.json` and `results.md`.
 - The user approves which papers are read, each experiment plan, any budget change, and merges.
 
 ## Adding a skill
