@@ -33,6 +33,9 @@ missing SDK, compiler, device or network access), the first task makes that poss
 plan names what stays unverified and which later task verifies it. An install over 1 GB is a
 decision for the user, asked with the plan.
 
+A session on a real device (a phone, a controller, the user's display) is a task of its own,
+run by the user, with a written checklist in the plan.
+
 **Scaffold stage.** Start with a scaffold task when the work is new territory with two or more
 components behind interfaces, four or more tasks, and files that split cleanly between tasks.
 Not for a small feature in existing code, for interfaces still being discovered (research

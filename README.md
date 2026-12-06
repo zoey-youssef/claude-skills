@@ -41,7 +41,7 @@ delegates and owns memory; workers go deep on one task each and are discarded af
   - `supervisor-resume`: reconciling the ledger with git and CI after a restart;
   - `watches`: waiting on CI, files or schedules through `watch.py` and the poller;
   - `change-lifecycle`: implement on a working branch, adversarial review loop, push, green
-    CI, ask to merge, absorb learnings, clean up.
+    CI, ask to merge, absorb learnings, clean up, check the default branch after a batch merges.
 - Agents: `planner`, `implementer` and `reviewer` (Opus), `test-runner` and `fixer` (Sonnet),
   `helper` (Haiku, non-technical tasks), and `poller` (Haiku, the one long-lived waiter that runs
   every `watch.py` watch: CI, shell conditions, schedules). Implementers work in their own

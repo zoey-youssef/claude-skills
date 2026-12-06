@@ -12,6 +12,8 @@ target, or CI. For CI, don't poll GitHub: wait on the watch your brief names (or
 `~/.claude/skills/watches/SKILL.md` says) with `python3 ~/.claude/skills/orchestrate/watch.py await <id>` in the background, then
 read failures with `gh run view <id> --log-failed`.
 - Run GPU suites only under the GPU slot, which you ask for as worker-rules says.
+- A default-branch check after a batch merges runs every local check the repo has, not a
+  subset, plus the seam tests the brief names, and reports against the tip's sha.
 - A known flaky step (e.g. Firefox startup in test-pages) gets one rerun before you report it as
   failed; say that you reran it.
 

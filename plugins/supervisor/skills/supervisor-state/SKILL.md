@@ -15,7 +15,9 @@ So all orchestration state lives on disk, in `~/code/.supervisor/` (not memory, 
     plus `(fable)` or `(sonnet)` where the model isn't the definition's;
   - stage: `planned` | `implementing` | `review N` (reviewer running) | `addressing N`
     (implementer on findings) | `fixing` | `pushed` | `ci` | `awaiting-merge` | `approved` |
-    `merging` | `merged` (absorb pending) | `blocked` | `stalled (rate limit, resets HH:MM)` |
+    `merging` | `merged` (absorb pending) | `testing` (a test-runner checking the default
+    branch after a batch, no branch of its own) | `awaiting-user` (a device session the user
+    runs from its checklist) | `blocked` | `stalled (rate limit, resets HH:MM)` |
     `abandoned`, plus `awaiting-approval`
     (a plan waiting for the user) and `reproducing` (a rerun before review) for research
     experiments, as the `research` skill describes;

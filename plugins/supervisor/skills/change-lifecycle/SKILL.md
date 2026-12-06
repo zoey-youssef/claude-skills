@@ -1,6 +1,6 @@
 ---
 name: change-lifecycle
-description: The supervisor's loop for one change once a worker reports ready for review - review rounds, nit fixers, push, CI, the merge ask or pre-approval, the merge on the remote, absorbing learnings, cleanup, and abandoning a task. Load when a worker reports, a review or CI result arrives, or a branch is ready to merge or drop.
+description: The supervisor's loop for one change once a worker reports ready for review - review rounds, nit fixers, push, CI, the merge ask or pre-approval, the merge on the remote, absorbing learnings, cleanup, the default-branch check after a batch merges, and abandoning a task. Load when a worker reports, a review or CI result arrives, or a branch is ready to merge or drop.
 ---
 
 # Lifecycle of a change
@@ -122,6 +122,22 @@ description: The supervisor's loop for one change once a worker reports ready fo
    - Stop the worker if it's still running. Only now, with the row at `merged` and the learnings
      absorbed, delete its ledger row (`ledger.py delete <id>`) and task file, and the ledger
      itself and its `.ledger.md.lock` once it's empty (the script says when no rows are left).
+     After a batch's last task, add the default-branch check's row first (next paragraph).
+
+**After a parallel batch merges** (its last task reaches `merged`), check the default branch
+before the next batch builds on it. Each task was reviewed and tested against its own diff only,
+so this is where seams between them show.
+- Before step 7 deletes the batch's last row, add one for the check, id
+  `<repo name>-<batch>-main-test`, at stage `testing`, with `commit=` the new tip
+  (`git -C <repo path> rev-parse origin/<default>`) and its own task file. A `test-runner` of
+  that name runs the repo's full local checks plus the plan's seam tests on a detached worktree
+  of that commit (`git -C <repo path> worktree add --detach
+  ~/code/.supervisor/worktrees/<repo name>/main-<sha> <sha>`). Once its report lands, remove
+  the worktree and delete the row; a failure becomes a new task.
+- Each device-session task in the plan that is now due gets a row at stage `awaiting-user`:
+  give the user its checklist and record their result in its task file before deleting the
+  row. The user's own use of the app replaces a session only when they say so, and that's
+  recorded too.
 
 **Abandoning a task** (the user cancels it, or drops a `blocked` one): set it to `abandoned`,
 absorb its learnings, and with the user's OK remove the worktree and delete the branch locally

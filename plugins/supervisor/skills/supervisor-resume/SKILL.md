@@ -7,7 +7,9 @@ description: How the supervisor resumes after a restart or interruption - reconc
 
 **Resuming** (a SessionStart hook prints the ledger in `~/code`; otherwise read it first):
 0. Name this session `Supervisor` if it isn't (`/rename Supervisor`; `brief-workers`).
-1. Reconcile each row with reality in **both directions**, after `git -C <repo> fetch`:
+1. Reconcile each row with reality in **both directions**, after `git -C <repo> fetch`
+   (rows at `testing` or `awaiting-user` have no branch: check only their task file's report or
+   result):
    - at `merging` or later, the merged check below comes first; once it passes, a missing
      branch and worktree are expected;
    - `git -C <worktree> status` (including a rebase in progress) and `git log`;
@@ -22,7 +24,7 @@ description: How the supervisor resumes after a restart or interruption - reconc
    - at `review N`: whether the task file already has the review of the ledger's commit
      (`grep -n '^## Review N (<first 7 chars of the sha>' <task file>`). If it does, the
      reviewer finished: move to `addressing N` (or on, if it said clean) instead of reviewing
-     again. Likewise `## Report (test-runner, <sha>)` for the ledger's commit at `ci`;
+     again. Likewise `## Report (test-runner, <sha>)` for the ledger's commit at `ci` or `testing`;
    - only at `merging` or later: whether it's merged
      (`git -C <repo> merge-base --is-ancestor <commit> origin/<default>`). Before that stage the
      check means nothing, since a branch with no commits yet is trivially an ancestor.
@@ -39,4 +41,5 @@ description: How the supervisor resumes after a restart or interruption - reconc
      is already in the task file (step 1).
 3. Respawn the poller if it isn't running and `watch.py list` shows active watches or undelivered
    events (`watches`).
-4. Re-ask the user any pending decision. Briefly tell them what was resumed.
+4. Re-ask the user any pending decision, and give them again the checklist of each
+   `awaiting-user` row without a recorded result. Briefly tell them what was resumed.
