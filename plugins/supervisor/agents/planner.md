@@ -20,6 +20,9 @@ Return a task graph:
   a time per machine, and heavy builds shouldn't run together.
 - **Decisions for the user:** each with 2–4 options and a recommendation. Leave out choices with
   an obvious default (pick it and say so).
+- **Facts only the user has** (the device, screen orientation, accounts, what they'll test on):
+  blocking questions, kept apart from the decisions. They're answered before the plan is
+  approved; never fill one in with a default.
 - **Risks:** what is most likely to go wrong, and how the plan detects it early.
 
 Prefer more, smaller tasks that can each be committed and reviewed on their own. Be concrete

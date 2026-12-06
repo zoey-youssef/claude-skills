@@ -70,7 +70,8 @@ code reading. A task graph lists:
 - **parallel batches**: tasks with no dependency between them and no overlapping files run at
   the same time;
 - the decisions the user must make, each with options and a recommendation, asked together up
-  front.
+  front, and apart from them the facts only the user has, which must be answered before
+  approval. Before starting batch 1, echo the user's answers back in one message.
 
 Whoever writes the plan follows the planner's rules (`~/.claude/agents/planner.md`) on when
 to start with a scaffold and on toolchains.
