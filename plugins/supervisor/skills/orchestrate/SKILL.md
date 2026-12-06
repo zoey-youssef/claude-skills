@@ -28,8 +28,10 @@ task stays inline.
 
 **Models.** The supervisor runs on Opus, and so do planners, implementers and reviewers
 by default (their definitions), with Sonnet for readers (an Opus reviewer checks their notes),
-test-runners and fixers, and Haiku for helpers. **Fable is the specialist for high-complexity planning and implementation:** launch
-a `planner` or `implementer` with `--model fable` when the task is one of
+test-runners and fixers, and Haiku for helpers. **Fable is the specialist for high-complexity planning and implementation,
+and runs only with the user's OK each time** (decision 2026-11-29; standing exceptions are in
+the ledger's `## Agent cap`): propose a `planner` or `implementer` with `--model fable` when the
+task is one of
 - a design that cuts across subsystems or repos (a new runtime mechanism, an API several
   consumers depend on, a change to how the DSL compiles);
 - novel algorithmic or numerical work (new GPU kernels, gradients, sorting or synchronization
@@ -37,7 +39,7 @@ a `planner` or `implementer` with `--model fable` when the task is one of
 - a plan of more than about 10 tasks with hard interfaces between them;
 - a task that has failed two review rounds, or that a second implementer is taking over.
 
-Everything else stays on Opus. Write the model in the ledger's agent column
+Everything else stays on Opus, as does a Fable proposal the user declines. Write the model in the ledger's agent column
 (`implementer <name> <id> (fable)`) and the reason in the task file's brief, so a resume re-spawns on
 the same model. Reviewers stay on Opus unless the user says otherwise, so Fable's work still
 gets an independent adversarial read. The user may also ask for a Fable worker outright.
@@ -66,9 +68,10 @@ Some things limit parallelism on this machine:
   which grants runs only while the user isn't gaming and has its own GPU lock;
 - memory-heavy builds (personal-site's Gradle and e2e) need care;
 - tasks editing the same files go in sequence;
-- the agent cap (the ledger's `## Agent cap`) counts implementers, planners and fixers. A
-  reviewer or test-runner runs on top of it, one at a time, so a finished implementation never
-  waits for a slot;
+- the agent cap (the ledger's `## Agent cap` has the numbers) counts implementer-class Opus
+  workers (implementers, planners, fixers, experimenters); Sonnet readers have their own cap. A
+  reviewer or test-runner runs on top of both, one at a time, so a finished implementation
+  never waits for a slot;
 - the usage limit: start the second Opus worker of a batch only after the first one has written
   its first checkpoint, so one limit hit doesn't kill both during setup.
 
