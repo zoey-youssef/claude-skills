@@ -144,7 +144,9 @@ exploratory, go to `reproducing` instead unless a repro report's `inputs` and
 
 ## 3. Brief templates
 
-Write the brief to the task file (orchestrate §3), then spawn with its path.
+Write the brief to the task file (orchestrate §3), then spawn with its path. Rules every worker
+already has (worker-rules: commit attribution, no push before a clean review, the waiting rules)
+stay out of the templates.
 
 **Reader:**
 ```
@@ -160,8 +162,6 @@ Write the brief to the task file (orchestrate §3), then spawn with its path.
 - Done when: kb.py check and kb.py index --check exit 0, every claim has a page or section reference, every count or table the note quotes was recounted row by row against the paper (not copied from its prose summary), the note has an `## Assumptions` section and every live claim its assumption list (docs/knowledge-base.md "Assumptions"), committed, report in this file.
 ## Rules
 - PDFs stay in ~/code/research/papers/<id>/, never committed. Don't fetch papers beyond the ones above; list them under "Papers worth reading next".
-- Commit on the working branch only; don't push until the supervisor says the review is clean.
-- Commit attribution: <line from the system reminder>.
 ## Checkpoints
 ```
 
@@ -176,8 +176,6 @@ Write the brief to the task file (orchestrate §3), then spawn with its path.
 - Done when: experiments/<YYYY-MM-DD>-<slug>/plan.md is complete per docs/experiments.md (status: proposed, approved: empty), with its `assumptions` covering every assumption the tested claims use, `## Method` saying how each is met (or broken on purpose) and listing the planned correctness checks, a budget covering the run plus the supervisor's reproduction run, kb.py check and kb.py index --check exit 0, committed, report with Status: awaiting-approval.
 ## Rules
 - Write plan.md, plus the INDEX.md and Experiments blocks kb.py index regenerates from it: no code, no runs, no downloads.
-- Commit on the working branch only; don't push.
-- Commit attribution: <line>.
 ## Checkpoints
 ```
 
@@ -191,7 +189,7 @@ Write the brief to the task file (orchestrate §3), then spawn with its path.
 - First commit: fill `approved: <user> <YYYY-MM-DD>` and set `status: approved` in plan.md, plus only the changes the User approval section requests and what kb.py index regenerates.
 - GPU: <not allowed | allowed only after the supervisor grants the slot; ask (SendMessage to "Supervisor", or "main" if that name doesn't resolve) first and say when done>.
 - Code review: implement and commit the code and the smoke first, then stop with `### Status: code-ready`. Run the full experiment (and take GPU time beyond the smoke) only after `## Code review clean (<HEAD sha7>)` is in this file.
-- Waiting: worker-rules' waiting rules apply; a TheaterPC run is the exception (§5).
+- Waiting on a TheaterPC run: as §5 says.
 - Setup gotchas: `python -u` so logs aren't buffered; pin the full resolved dependency set in `requirements.txt` (`uv pip freeze`), not just the top-level packages; ale-py only in the experiment's venv; a resizer named "area" isn't necessarily cv2 `INTER_AREA`, so compare at native size (docs/experiments.md); make each correctness check able to fail (a check true by construction proves nothing).
 - Done when: results.json passes kb.py check (including its `inputs` against HEAD), results.md matches it (`## Reproduce` restating plan.md's tolerances, `## Checks` reporting the correctness checks in `src/checks/`, which run first in both modes and pass), plan.md has `status: done`, the tested notes' statuses follow the `verified` rule in docs/knowledge-base.md "Statuses", kb.py index has regenerated the backlinks, the smoke mode runs in under a minute, committed, report with Status: ready-for-review.
 ```
