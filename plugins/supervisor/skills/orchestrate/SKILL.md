@@ -73,7 +73,7 @@ code reading. A task graph lists:
   front.
 
 Whoever writes the plan follows the planner's rules (`~/.claude/agents/planner.md`) on when
-to start with a scaffold.
+to start with a scaffold and on toolchains.
 
 **Reviewing a plan:** a plan past about 10 tasks gets one review round on its risky core (the
 interfaces between tasks, the order, the shared files and the user's decisions), not on each

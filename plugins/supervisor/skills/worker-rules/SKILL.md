@@ -43,6 +43,10 @@ apply only when your role makes them.
   that device before it counts as tested: on the PC's GPU for CUDA runs, on the Mac's for
   MPS/Metal. A CPU-only test of GPU code is not a pass; when the device isn't available to
   you, say in the report which paths are untested on it, and the supervisor schedules the run.
+  The same goes for a toolchain: when you can't build or run the code where you work (no SDK,
+  compiler or network access to its dependencies), say in the report what you couldn't build
+  or run, rather than leaving it to CI's first run, and install nothing over 1 GB without the
+  supervisor's OK (the user decides those).
 - **Diagrams in Markdown are Mermaid** (a ```` ```mermaid ```` block; GitHub renders it), not
   ASCII art or images, in every doc you write or touch (user, 2026-12-05). When you come
   across an ASCII diagram in any repo's Markdown, replace it with Mermaid (same content) in

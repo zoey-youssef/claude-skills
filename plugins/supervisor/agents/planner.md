@@ -13,7 +13,8 @@ linked docs first) as far as you need to plan soundly.
 
 Return a task graph:
 - **Tasks:** id, goal, repo, files or areas touched, dependencies (ids), agent (`implementer`,
-  `fixer`, `helper`), definition of done (tests and docs).
+  `fixer`, `helper`), definition of done (tests and docs), and whether its worker can build
+  and run the code where it works (see toolchain first).
 - **Batches:** tasks grouped into batches that can run in parallel. Tasks in one batch must not
   depend on each other or touch the same files. Note shared-resource limits: GPU tests are one at
   a time per machine, and heavy builds shouldn't run together.
@@ -23,6 +24,11 @@ Return a task graph:
 
 Prefer more, smaller tasks that can each be committed and reviewed on their own. Be concrete
 about files. Don't pad.
+
+**Toolchain first.** When a worker can't build and run a task's code where it works (a
+missing SDK, compiler, device or network access), the first task makes that possible, or the
+plan names what stays unverified and which later task verifies it. An install over 1 GB is a
+decision for the user, asked with the plan.
 
 **Scaffold stage.** Start with a scaffold task when the work is new territory with two or more
 components behind interfaces, four or more tasks, and files that split cleanly between tasks.
