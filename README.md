@@ -98,6 +98,9 @@ docs define the formats.
 - Agents: `reader` (Sonnet) writes one note per paper with every claim referenced, and lists
   papers worth reading next without fetching them; `experimenter` (Opus) proposes a `plan.md`
   and stops for approval, then runs it within the budget and writes `results.json` and `results.md`.
+- The supervisor's `planner`, on research work, loads `kb-use` (a skill in `~/code/research`)
+  and gives each plan a `## Premises` section, each premise citing a claim id, or marked as a
+  prior, or both, checked with `kb.py premises`.
 - The user approves which papers are read, each experiment plan, any budget change, and merges.
 
 ## Adding a skill

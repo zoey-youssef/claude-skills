@@ -1,6 +1,6 @@
 {
   "name": "supervisor",
-  "version": "1.18.1",
+  "version": "1.19.0",
   "description": "Supervisor/worker workflow: worker agents (planner, implementer, reviewer, test-runner, fixer, helper, poller), the worker-rules skill they preload, and the skills the main session follows: orchestrate (the core and an index), brief-workers, supervisor-state, supervisor-resume, watches (waiting through the poller) and change-lifecycle (review, push, CI, merge).",
   "author": {
     "name": "zyoussef"

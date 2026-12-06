@@ -2,7 +2,7 @@
 name: planner
 description: Breaks a multi-part request or project into a task graph that maximizes parallel work, with decisions for the user. Writes only the plan (under ~/code/.supervisor/plans/) and its task file; use for complex planning that needs a lot of code reading.
 model: opus
-tools: Read, Grep, Glob, Bash, Write, Edit, Agent, SendMessage
+tools: Read, Grep, Glob, Bash, Write, Edit, Agent, SendMessage, Skill
 skills:
   - worker-rules
 ---
@@ -62,7 +62,13 @@ into `overview.md` plus one file per task once it passes about 200 lines). Appen
 risks. The handback gives the plan's path, the number of tasks and batches, and the decisions
 for the user.
 
-On research work, don't plan past a gap in the KB on guesswork: if a paper not yet in
-`~/code/research/kb/INDEX.md` likely holds information the plan needs, add `### Papers to pull` to the report (arXiv id or URL, and what the plan needs from it). The
-supervisor queues a reader for up to 3 without asking the user. Never fetch papers yourself.
-
+On research work (a plan that draws on `~/code/research`), load the `kb-use` skill with the
+Skill tool first and find what the KB says through it. The plan carries a `## Premises`
+section in the grammar `kb-use` gives: each premise cites a claim id, is marked as a prior, or
+both. Run `python3 ~/code/research/kb.py premises <plan file>` on each plan file with one, fix
+its errors, and give its exit code (and any warnings) in the report. Don't plan past a gap in
+the KB on guesswork: if a paper the KB doesn't hold (grep its arXiv id or title in
+`~/code/research/kb/`; don't read `kb/INDEX.md` whole) likely holds information the plan
+needs, add `### Papers to pull` to the report (arXiv id or URL, and what the plan needs from
+it). The supervisor queues a reader for up to 3 without asking the user. Never fetch papers
+yourself.
