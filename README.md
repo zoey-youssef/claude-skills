@@ -123,7 +123,10 @@ docs define the formats.
   so every plugin whose files changed since `<ref>` (untracked files included) has a higher
   `version` in its `plugin.json`.
 
-It needs `git`, `python3` with PyYAML and the `claude` CLI.
+It needs `git`, `python3` with PyYAML and the `claude` CLI. GitHub Actions runs it on every
+push and pull request (`.github/workflows/check.yml`, on macOS, where the tools run, with the CLI
+pinned from npm; validate needs no login). A pull request, or a push to a working branch, is
+checked for bumps against the branch it merges into; a push to `main` against main's previous tip.
 
 ## License
 

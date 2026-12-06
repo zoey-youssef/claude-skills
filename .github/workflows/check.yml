@@ -1,0 +1,53 @@
+name: check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    # macOS: the tools under test (ledger.py, watch.py, winpc) run on the user's Mac.
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the version-bump check diffs against the base
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13.17" # 3.12 has no more macOS builds
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22.23.5"
+      - name: Install PyYAML and the claude CLI (validate needs no login)
+        run: |
+          python3 -m pip install pyyaml==6.0.2
+          npm install -g @anthropic-ai/claude-code@2.1.337
+      - name: Pick the base for the version-bump check
+        id: base
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          PR_BASE: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # One bump per change: a PR, or a push to a working branch, is compared with the branch
+          # it merges into; a push to main with main's previous tip (HEAD~1 if that's unknown).
+          if [ "$EVENT" = pull_request ]; then
+            base="origin/$PR_BASE"
+          elif [ "$REF" != refs/heads/main ]; then
+            base=origin/main
+          elif [[ "$BEFORE" =~ ^[0-9a-f]{40}$ ]] && ! [[ "$BEFORE" =~ ^0+$ ]] \
+              && git merge-base --is-ancestor "$BEFORE" HEAD 2>/dev/null; then
+            base="$BEFORE"
+          else
+            base=HEAD~1
+          fi
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "version bumps are checked against $base"
+      - name: scripts/check.sh
+        env:
+          BASE: ${{ steps.base.outputs.base }}
+        run: scripts/check.sh --base "$BASE"
