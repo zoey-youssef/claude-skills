@@ -46,7 +46,8 @@ commits, worktrees and pushes apply only when your role makes them.
   ASCII art or images, in every doc you write or touch (user, 2026-12-05). When you come
   across an ASCII diagram in any repo's Markdown, replace it with Mermaid (same content) in
   the branch you're on, or list it as a follow-up if that file is outside your worktree.
-- Stay in scope. Note follow-ups instead of doing them.
+- Stay in scope. Note follow-ups instead of doing them. The diagram rule above is the one
+  standing exception: converting a diagram in your worktree counts as in scope.
 - If you're blocked, the cause is unclear after a reasonable look, or a decision belongs to the
   user, stop and report it rather than guessing.
 - Never write to Claude memory: only the supervisor does. Put memory candidates in your report.
