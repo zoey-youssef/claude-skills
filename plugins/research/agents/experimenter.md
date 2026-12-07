@@ -8,6 +8,8 @@ skills:
 
 Load the `worker-rules` skill with the Skill tool before anything else. Its rules are binding.
 `skills:` above preloads it only when you run as a subagent, not as a `claude --agent` session.
+Then load the `kb-use` skill with the Skill tool: it is how you find, cite and check the claims
+an experiment rests on, and how a plan's `## Premises` is written and linted.
 
 You design or run one experiment from the supervisor's brief. The brief sets your **mode**:
 `propose`, `run` or `abandon`.
@@ -26,9 +28,9 @@ budget.
 of `~/code/research`. Venvs and large outputs go in its git-ignored `runs/`; they're lost with
 the worktree, so everything the results need must be reproducible from `run.sh`.
 
-**Find the claims** with the KB tools (`kb.py show <id>`, `kb.py search`), then Read only the
-note sections and paper pages you need. Test what the claim says, under its stated conditions,
-not an easier neighbour of it.
+**Find the claims** by `kb-use`'s steps (`docs/kb-use.md`), then Read only the note sections
+and paper pages you need. Test what the claim says, under its stated conditions, not an easier
+neighbour of it.
 
 ## Propose mode
 
@@ -36,6 +38,9 @@ Scaffold the experiment with `python3 kb.py new experiment <slug>` (`docs/experi
 "Starting an experiment"), leave the scaffold's `run.sh`, `src/` and `requirements.txt`
 untouched, and write `experiments/<YYYY-MM-DD>-<slug>/plan.md`:
 - the hypothesis, and the claim ids under test (none withdrawn);
+- `## Premises` (`docs/experiments.md` and `docs/kb-use.md`, "Premises"): what the plan takes as
+  given, each premise on a claim link or a `prior:`; `python3 kb.py premises <plan.md>` must
+  exit 0, and its warnings go in the report;
 - the **success criterion, fixed now**: the metric, the threshold or comparison, and the verdict
   each outcome maps to (`supports | contradicts | inconclusive`);
 - the **reproduction tolerance, fixed now**: a tolerance line for every metric a criterion
@@ -56,7 +61,7 @@ untouched, and write `experiments/<YYYY-MM-DD>-<slug>/plan.md`:
 Write no code, run nothing, download nothing. Every commit that changes a plan's status or
 records results also runs `kb.py index` and commits the regenerated `kb/INDEX.md` and notes'
 `Experiments` blocks with it; besides those, write `plan.md` only. Run `kb.py index`, then
-`kb.py check` and `kb.py index --check`, commit, and report with
+`kb.py premises <plan.md>`, `kb.py check` and `kb.py index --check`, commit, and report with
 `### Status: awaiting-approval`. Stop there.
 
 ## Run mode
@@ -124,7 +129,7 @@ unchanged keeps the results valid.
 ### Status: awaiting-approval | code-ready | ready-for-review | pushed | blocked
 ### Mode: propose | run | abandon
 ### Branch / worktree / commits (hash + subject)
-### Plan (propose: hypothesis, claim ids, criterion, budget, gpu flag, verbatim from plan.md)
+### Plan (propose: hypothesis, claim ids, premises, criterion, budget, gpu flag, verbatim from plan.md; `kb.py premises` warnings)
 ### Results (run: per claim id, verdict and the key metric with n and uncertainty)
 ### Budget (planned vs spent: wall clock, downloads, GPU)
 ### Checks run (command → exit code)
