@@ -273,6 +273,24 @@ supervisor runs it on the proposal before asking the user at stage 5, still at
 - Constraints: don't fetch papers: a gap that needs one goes under `### Papers to pull`.
 ```
 
+**Contradiction sweep** (an `implementer` on Opus that wrote and reviewed none of the notes
+in the sweep; when, §7):
+```
+# research-kb-sweep-<YYYY-MM-DD>
+## Brief
+- Task: run the contradiction sweep over the research KB's notes read since <since date> and label its candidate pairs. Model: opus (implementer-class: you write one record file; you change no repo).
+- Goal: find claims in different notes that contradict each other, so plans and question pages don't rest on one side of a conflict nobody noticed (user, 2026-12-06: D5 b). Report the yield plainly, a low one included: it decides whether the sweep continues.
+- Done when: every pair shown is labelled; every `contradicts` label has two page citations; the record exists at ~/code/.supervisor/plans/res/kb-sweeps/<YYYY-MM-DD>.md (new) and its label counts sum to the pairs shown; nothing in the research repo changed.
+- Repo: none (reads /Users/zyoussef/code/research through a detached worktree it removes, and its papers/). Branch: none. Worktree: none of its own.
+- Files owned: the record file.
+- Not to touch: the research repo's checkout, branches and notes (`git worktree add --detach` and `git worktree remove` are the only git writes).
+- Contracts: `kb.py pairs` output, the labels and `unchecked` in /Users/zyoussef/code/research/docs/kb-review.md "Contradiction sweep" (load `kb-write`).
+- Context: /Users/zyoussef/code/research/CLAUDE.md; docs/knowledge-base.md "Claims", "Assumptions" and "Links and Related"; docs/intake.md "Reading" (tables from page images); the previous record in ~/code/.supervisor/plans/res/kb-sweeps/ for its layout.
+- Environment: ~/code/.supervisor/environment.md (mac); PDFs are under /Users/zyoussef/code/research/papers/<id>/paper.pdf in the main checkout, not in a worktree.
+- Checks to run: `git -C /Users/zyoussef/code/research status --porcelain` prints nothing you caused; the counts sum.
+- Constraints: record `origin/main`'s commit and run `python3 kb.py pairs --since <since date> --max <budget, 100>` in a detached worktree at it, ~/code/.supervisor/worktrees/research/kb-sweep-<YYYY-MM-DD> (new), never one under the checkout; don't raise `--max`; label the pair text as printed at that commit. The record: the commit, the command, its `pairs: <shown> of <found>` line, the count per label, the yield (`contradicts` per 100 pairs), the `contradicts`, `unchecked` and `different setting` pairs in full, the rest as ids with their label, and last any claim that looks wrong in its note (an audit matter, for the supervisor). Fix nothing; fetch no paper.
+```
+
 ## 4. Review checklists
 
 **Note** (stage 3), **question page** and **plan premises**: the research repo's
@@ -396,3 +414,16 @@ On top of `change-lifecycle` step 7:
 - friction with the workflow (unclear docs, a tool that fell short, a checklist item that missed
   something) goes into the research repo's docs, or this plugin, on a follow-up branch; bump the
   plugin's patch version for changes here.
+
+**The contradiction sweep** (user, 2026-12-06: D5 b, recurring). When a reader batch merges,
+count the notes on `main` whose `read` date is on or after the date of the newest record in
+`~/code/.supervisor/plans/res/kb-sweeps/` (the same notes `--since` that date takes). At **50** or more, file a sweep (the template in §3),
+and run it before any replan of research work. One labeller, an `implementer` on Opus, at most
+**100** pairs (the user's numbers after the first sweep, 2026-12-06), over
+`kb.py pairs --since <that record's date>`; the record goes to that directory under the day's
+date. How to label, and where a finding goes, is the research repo's `docs/kb-review.md`,
+"Contradiction sweep". Its `contradicts` findings go to a fixer as `Related` lines, through
+review like any note change. Add a line to `~/code/.supervisor/metrics.md`: the sweep's date,
+pairs shown, contradictions and the yield (`contradicts` per 100 pairs). After a sweep with
+the fixed pairing that finds at most 1 `contradicts` per 100 pairs, ask the user on Open
+Decisions whether to drop or change the sweep; never drop it without her answer.
