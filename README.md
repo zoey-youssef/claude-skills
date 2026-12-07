@@ -91,13 +91,16 @@ docs define the formats.
 
 - `research` skill: the stages (intake, read, note review, propose, the user's approval, run,
   reproduction by a test-runner, experiment review, absorb) on the supervisor's `change-lifecycle`,
-  brief templates, reviewer checklists for notes (every claim checked against its cited page)
-  and experiments (criterion fixed in advance, reproducible, numbers match the logs), budgets
-  (stop at 2×, ask before downloads past 1 GB), the GPU slot, and searching the knowledge base
-  without loading it whole.
-- Agents: `reader` (Sonnet) writes one note per paper with every claim referenced, and lists
-  papers worth reading next without fetching them; `experimenter` (Opus) proposes a `plan.md`
-  and stops for approval, then runs it within the budget and writes `results.json` and `results.md`.
+  brief templates (readers, experimenters, question pages, plan reviews, contradiction sweeps),
+  reviewer checklists for experiments (criterion fixed in advance, reproducible, numbers match
+  the logs), budgets (stop at 2×, ask before downloads past 1 GB), the GPU slot, and when to run
+  the contradiction sweep. The KB's own rules (the note, question-page and plan checklists, the
+  search order) are in the research repo's docs, reached through its `kb-use` and `kb-write`
+  skills.
+- Agents: `reader` (Sonnet) loads `kb-write` and writes one note per paper with every claim
+  referenced, and lists papers worth reading next without fetching them; `experimenter` (Opus)
+  loads `kb-use`, proposes a `plan.md` with its `## Premises` and stops for approval, then runs
+  it within the budget and writes `results.json` and `results.md`.
 - The supervisor's `planner`, on research work, loads `kb-use` (a skill in `~/code/research`)
   and gives each plan a `## Premises` section, each premise citing a claim id, or marked as a
   prior, or both, checked with `kb.py premises`.

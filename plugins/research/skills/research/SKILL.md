@@ -13,11 +13,16 @@ two user checkpoints, and budgets.
 
 The knowledge base (KB) and experiments live in the research repo, `~/code/research`
 (github.com/zoey-youssef/research, public, default branch `main`). Its
-`CLAUDE.md` and `docs/` are the authority on formats: `docs/knowledge-base.md` (notes, claim ids,
-links, generated blocks, the `kb.py` CLI), `docs/intake.md` (fetching, PDF storage, reading big
-PDFs) and `docs/experiments.md` (layout, `plan.md`, `results.json`, reproducibility). This skill
-summarises them for routing; where they disagree, the repo's docs win, and the difference is a
-bug to fix here.
+`CLAUDE.md` and `docs/` hold every KB rule, each in one place: `docs/knowledge-base.md`
+(formats: notes, claim ids, links, question pages, generated blocks, the `kb.py` CLI),
+`docs/kb-use.md` (searching, citing, checking claims, Premises), `docs/kb-review.md` (the note,
+plan and question-page checklists, the contradiction sweep), `docs/intake.md` (choosing papers,
+fetching, PDF storage, reading big PDFs) and `docs/experiments.md` (layout, `plan.md`,
+`results.json`, reproducibility). Two skills in that repo route to them: `kb-use` (finding,
+citing, planning on the KB) and `kb-write` (notes, question pages, their reviews). Workers load
+those; this skill holds only the orchestration (stages, queues, briefs, budgets) and doesn't
+restate a KB rule. Where it seems to disagree with the repo's docs, the docs win, and the
+difference is a bug to fix here.
 
 Below, `kb.py` is the KB CLI at the repo root (`docs/knowledge-base.md`, "Tools"), run from
 the repo or worktree root. It and the other tools exist; if the repo's `CLAUDE.md` ever lists
@@ -29,7 +34,7 @@ one as not written yet, follow that format by hand, as it says.
 |---|---|---|---|
 | 1. Intake | supervisor, user | — | the user picks the papers, or a research worker nominates them (§2) |
 | 2. Read | `reader` | `paper-<id>` (`papers-<topic>` for several) | `## Report (reader, <sha>)`, ready-for-review |
-| 3. Note review | `reviewer`, note checklist (§4) | same | clean, then push, CI, user's merge |
+| 3. Note review | `reviewer`, note checklist (`docs/kb-review.md`) | same | clean, then push, CI, user's merge |
 | 4. Propose | `experimenter`, propose mode | `exp-<slug>` | `## Report (experimenter, <sha>)`, `### Status: awaiting-approval` |
 | 5. Approve | **user** | same | approval written to the task file |
 | 6. Implement | `experimenter`, run mode | same | code and smoke committed, `## Report (experimenter, <sha>)`, `### Status: code-ready` |
@@ -73,8 +78,9 @@ user; next action "ask the user"), `code-review N` (the experiment's code is und
 before its full run) and `reproducing` (the 7a test-runner is rerunning the experiment). The propose, run and abandon modes of one experiment share a task id, branch and
 task file; each is a fresh `experimenter` spawn. Transitions:
 - spawning the propose run: `implementing` (agent `experimenter <id>`);
-- its report with `### Status: awaiting-approval`: `awaiting-approval`, commit = its head sha,
-  then ask the user;
+- its report with `### Status: awaiting-approval`: `awaiting-approval`, commit = its head sha;
+  run the plan review (§3) on the proposal, its findings going back to the experimenter as an
+  `addressing N` round on the propose run, then ask the user;
 - the user approves (as proposed or with changes): write `## User approval (<sha>)` and the run
   brief to the task file, then set `implementing` and spawn the run;
 - the user rejects the plan: write `## Brief (abandon)` with the reason, set `implementing` and
@@ -115,58 +121,45 @@ exploratory, go to `reproducing` instead unless a repro report's `inputs` and
 
 ## 2. Intake (stage 1)
 
-- **User-supplied** arXiv id, URL or local PDF: the reader's brief names it, and the reader
-  fetches it with the repo's intake tool (`docs/intake.md`).
+Who picks papers, the nomination rule and its caps (3 per task, 3 per chain, open access only),
+re-reads, PDF storage and licensing are `docs/intake.md`, "Choosing papers", "Storing PDFs" and
+"Licensing". What the supervisor does:
+- **User-supplied** arXiv id, URL or local PDF: name it in a reader's brief.
 - **Search on request:** run the intake tool's search mode yourself (it lists candidates and
-  downloads nothing), show the user the list, and brief a reader with the ones they pick. Never
-  fetch or read autonomously beyond what the user picked, except nominations (next item).
-- **Nominated by a research worker** (user, 2026-11-29: "if you think you need more info than
-  what is currently in the knowledge base, read more papers dont just keep going knowing there
-  are gaps in your understanding"): any agent on research work (planner, experimenter, reader,
-  reviewer) that finds a gap the KB doesn't cover, which matters to its task, must not carry on
-  past it on guesswork. It nominates the papers likely to fill it under `### Papers to pull` in
-  its report, or messages the supervisor mid-task when the answer could change its work, and
-  waits on the parts that depend on it. A reader's general "papers worth reading next" still go
-  to the user; only gap-filling papers are nominated.
-  The supervisor checks the KB, then briefs a reader without asking the user: up to 3 papers per
-  task, and a chain (a pulled paper's reader nominating more, and so on) totals at most 3
-  papers counted from the task's first pull (user, 2026-11-29); more go to the user as a
-  choice. Record each pull's chain root in the reader's brief, open-access copies only (arXiv, open proceedings, the
-  authors' pages), the fair-use rule applying. The worker itself never fetches papers. The note
-  reaches the user at merge, and the next summary to the user lists what was pulled and why.
-- **Check the KB first** (§6): a paper already in `kb/INDEX.md` gets a re-read only if the user
-  asks, and then the brief says to keep the existing claim ids.
-- **PDFs are never committed.** They live git-ignored in `<main>/papers/<id>/`, the main
-  checkout's (`~/code/research`), even when working from a worktree; `docs/intake.md` "Storing
-  PDFs" gives the layout and how tools resolve `<main>`. Writing there is safe: it's ignored, so
-  it can't touch the user's tracked work.
-- Licensing: notes paraphrase, with short quotes only where the wording matters; no figures
-  copied from papers.
+  downloads nothing), show the user the list, and brief a reader with the ones they pick.
+- **Nominations** (`### Papers to pull` in a research worker's report, or a message mid-task):
+  check the KB (§6), then brief a reader without asking the user, within the caps; record each
+  pull's chain root in the reader's brief. Past the caps, or without an open-access copy, the
+  papers go to the user as a choice. The next summary to the user lists what was pulled and
+  why.
+- **Already in the KB** (§6): brief a re-read only if the user asks, and say in the brief to
+  keep the existing claim ids.
 
 ## 3. Brief templates
 
 Write the brief to the task file (`brief-workers`), then spawn with its path. Rules every worker
 already has (worker-rules: commit attribution, no push before a clean review, the waiting rules)
-stay out of the templates.
+stay out of the templates, and so do the KB's rules: the templates name the skill to load
+(`kb-write` to write or review a note or a question page, `kb-use` to search, cite or plan) and
+the doc sections that decide, never restate them.
 
-**Reader:**
+**Reader** (its definition loads `kb-write`):
 ```
 # research-paper-<id>
 ## Brief
-- Task: read <paper: arXiv id | URL | ~/code/research/papers/<id>/paper.pdf> into kb/papers/<id>.md, status `read` (or `verified`, on a re-read where docs/knowledge-base.md "Statuses" says so).
+- Task: read <paper: arXiv id | URL | ~/code/research/papers/<id>/paper.pdf> into kb/papers/<id>.md, status by docs/knowledge-base.md "Statuses" (`read`, or `verified` on a re-read where it says so).
 - Repo: /Users/zyoussef/code/research, branch paper-<id> off origin/main, worktree ~/code/.supervisor/worktrees/research/paper-<id>.
-- Note id: <the id the note will get, predicted by the id rules in docs/knowledge-base.md (first author's family name, the year docs/knowledge-base.md picks from the venue, the title's most distinctive word); a suggestion the reader checks and reports on (docs/knowledge-base.md "Paper ids")>.
-- Focus: <what the user cares about, e.g. "the claims an O(N) NumPy implementation can test">; or "general". Name the claims or the topic in words, never assumption ids: a reader's assumption ids are its own and don't exist before the note does.
-- Existing notes: see `ls kb/papers` on origin/main; the reader checks its id isn't taken.
+- Note id: <predicted by docs/knowledge-base.md "Paper ids"; a suggestion the reader checks and reports on>.
+- Focus: <what the user cares about, e.g. "the claims an O(N) NumPy implementation can test">; or "general". In words, never assumption ids (docs/intake.md "Reader tasks").
 - Related notes already in the KB: <ids from §6, or none>.
 - Existing note: <none | re-read: keep claim ids, add new ones after the last>.
-- Done when: kb.py check and kb.py index --check exit 0, every claim has a page or section reference, every count or table the note quotes was recounted row by row against the paper (not copied from its prose summary), the note has an `## Assumptions` section and every live claim its assumption list (docs/knowledge-base.md "Assumptions"), committed, report in this file.
+- Done when: `kb-write`'s "A paper note" steps are done, the note meets docs/kb-review.md "Note checklist", kb.py check and kb.py index --check exit 0, committed, report in this file.
 ## Rules
 - PDFs stay in ~/code/research/papers/<id>/, never committed. Don't fetch papers beyond the ones above; list them under "Papers worth reading next".
 ## Checkpoints
 ```
 
-**Experimenter, propose mode:**
+**Experimenter, propose mode** (its definition loads `kb-use`):
 ```
 # research-exp-<slug>
 ## Brief
@@ -174,7 +167,7 @@ stay out of the templates.
 - Task: propose an experiment testing <claim ids, e.g. bridson2007poisson#C1, #C3; none withdrawn>. Name claims, never assumption ids (the plan's `assumptions` are derived from the claims' lists).
 - Repo: /Users/zyoussef/code/research, branch exp-<slug> off origin/main, worktree ~/code/.supervisor/worktrees/research/exp-<slug>.
 - Constraints: <CPU only | GPU allowed (needs the slot at run time)>, budget ceiling <budget_wall_min, budget_downloads_mb>, ci_smoke <true | false>, domain repo <none | repo + what it must provide>.
-- Done when: experiments/<YYYY-MM-DD>-<slug>/ is scaffolded and its plan.md is complete per docs/experiments.md (status: proposed, approved: empty), with its `assumptions` covering every assumption the tested claims use, `## Method` saying how each is met (or broken on purpose) and listing the planned correctness checks, a budget covering the run plus the supervisor's reproduction run, kb.py check and kb.py index --check exit 0, committed, report with Status: awaiting-approval.
+- Done when: experiments/<YYYY-MM-DD>-<slug>/ is scaffolded and its plan.md is complete per docs/experiments.md (status: proposed, approved: empty), with its `assumptions` covering every assumption the tested claims use, `## Method` saying how each is met (or broken on purpose) and listing the planned correctness checks, a `## Premises` section (docs/kb-use.md "Premises") that `python3 kb.py premises <plan.md>` passes with exit 0, a budget covering the run plus the supervisor's reproduction run, kb.py check and kb.py index --check exit 0, committed, report with Status: awaiting-approval.
 ## Rules
 - Scaffold with `kb.py new experiment <slug>` and commit the scaffold untouched; write plan.md, plus the INDEX.md and Experiments blocks kb.py index regenerates from it: no experiment code, no runs, no downloads.
 ## Checkpoints
@@ -234,42 +227,58 @@ committed `results.json` as above. The research repo's `docs/experiments.md` "Th
 section has the commands and the Windows gotchas; point the brief at it rather than restating
 them. Wait on the run as §5 says.
 
-**Reviewer:** the `change-lifecycle` reviewer brief, plus "apply the <note | abandoned plan | experiment>
-checklist in `~/.claude/skills/research/SKILL.md` §4" and, where judging it needs a paper the KB lacks, list it
-under `### Papers to pull` instead of guessing". For a note, give the PDF path and the
-page renders the reader left in `<main>/papers/<id>/pages/`. For an experiment, give the 7a
-report's heading.
+**Reviewer:** the `change-lifecycle` reviewer brief, plus the checklist, and "where judging it
+needs a paper the KB lacks, list it under `### Papers to pull` instead of guessing":
+- a note or a question page: "load `kb-write` and apply docs/kb-review.md's <Note | Question-page>
+  checklist". For a note, give the PDF path and the page renders the reader left in
+  `<main>/papers/<id>/pages/`;
+- an abandoned plan or an experiment: "apply the <abandoned plan | experiment code | experiment>
+  checklist in `~/.claude/skills/research/SKILL.md` §4". For an experiment, give the 7a
+  report's heading;
+- a plan that draws on the research (an experiment's `plan.md`, a planner's plan): the
+  plan-review brief below.
+
+**Question page** (an `implementer` on Opus: a wrong synthesis feeds every plan that cites it;
+reviewed with the reviewer brief above):
+```
+# research-question-<slug>
+## Brief
+- Task: write the question page kb/questions/<slug>.md answering "<question>". Model: opus.
+- Goal: <why the question matters now, with the user's decisions and dates; what "What it means for us" should speak to, in words the public page may carry>.
+- Done when: `kb-write`'s "A question page" steps are done; the page meets docs/kb-review.md "Question-page checklist" (a phone-width screenshot attached to the report); `python3 kb.py check` and `python3 kb.py index --check` exit 0; the report lists the claims the page wanted and the KB lacks (`paper:` gaps as `### Papers to pull`, not fetched).
+- Repo: /Users/zyoussef/code/research. Branch: question-<slug> off origin/main. Worktree: ~/code/.supervisor/worktrees/research/question-<slug> (new).
+- Files owned: kb/questions/<slug>.md, and what `python3 kb.py index` regenerates.
+- Not to touch: notes (report an error in one, don't fix it), other pages, tools, docs.
+- Contracts: docs/knowledge-base.md "Questions"; docs/kb-use.md "Writing a question page".
+- Context: the repo's CLAUDE.md; load `kb-write` and `kb-use`; the area pages the page lists; the newest sweep record under ~/code/.supervisor/plans/res/kb-sweeps/ (contradictions and `different setting` pairs); <private context the page may draw on, and what it must not show>.
+- Environment: ~/code/.supervisor/environment.md (mac); PDFs under /Users/zyoussef/code/research/papers/ for checking a claim against its page.
+- Checks to run: the two commands above; the phone-width screenshot.
+- Constraints: don't fetch papers; paraphrase, the repo is public; <research holds the user has set, or none>.
+```
+
+**Plan review** (a `reviewer` on a plan with `## Premises`. For an experiment plan, the
+supervisor runs it on the proposal before asking the user at stage 5, still at
+`awaiting-approval` (§1); for any other research plan, before the plan goes to the user):
+```
+## Brief (plan review <N>)
+- Task: review the premises of <plan path> (<task id>). Model: opus (the definition's).
+- Goal: nothing the plan rests on is implicit, too broad for its claim, or false in our setting.
+- Done when: findings appended under `## Review <N>`, each with the premise, the claim id or prior, and what is wrong.
+- Repo: /Users/zyoussef/code/research, read only (run `kb.py` from the main checkout, or the plan's worktree for a branch's notes). Branch: none. Worktree: none of its own.
+- Files owned: none (the findings append only). Not to touch: the plan and every repo.
+- Contracts: docs/kb-use.md "Premises"; docs/kb-review.md "Plan checklist".
+- Context: load `kb-use`; the plan; its task file's brief.
+- Environment: ~/code/.supervisor/environment.md (mac); no GPU.
+- Checks to run: `python3 kb.py premises <plan path>` (report its exit code and warnings), then the plan checklist item by item.
+- Constraints: don't fetch papers: a gap that needs one goes under `### Papers to pull`.
+```
 
 ## 4. Review checklists
 
-**Note** (stage 3). The reviewer reads the PDF itself (Read with `pages`, at most 20 per call),
-or for big PDFs the page text and PNGs the reader left in `<main>/papers/<id>/pages/`. It
-doesn't generate renders itself: if they're missing, that's a finding. It checks:
-- every claim against its cited page, section, table or equation: the paper says it, with the
-  stated numbers, conditions and caveats; every count or table recounted row by row, not taken
-  from the paper's own summary. A claim the paper doesn't make, or makes more weakly,
-  is a high finding;
-- every claim line follows the grammar in `docs/knowledge-base.md` "Claims" (its reference
-  holds at least a page or a section, withdrawn claims are marked as it says), and no reference
-  points to a page that doesn't hold the claim. Pages are PDF pages counted from 1, not printed
-  page numbers;
-- the important claims are there (the abstract's and the conclusion's at least), each with an
-  id; existing claim ids aren't renumbered or reused;
-- `Implementation notes` give a source for every value the paper doesn't state (another paper,
-  the authors' code, a guess marked as one). A reader's inference never sits inside a claim:
-  it goes in `Implementation notes` as `source: assumption`, or in `Assumptions` as
-  `(reader's inference)`;
-- `## Assumptions` (`docs/knowledge-base.md` "Assumptions") lists every condition another
-  setting could break, each with a reference or marked `(reader's inference)`; ids are stable;
-  every live claim carries the list of the assumptions it rests on, and the lists are right
-  (a claim that needs an unlisted condition is a medium finding);
-- frontmatter (title, authors, year, venue, ids, `pdf_sha256`) matches the paper; the TL;DR
-  keeps to the format in `docs/knowledge-base.md` "Note format" and matches the claims;
-- `Related` links resolve and their relations (`extends`, `uses`, `contradicts`, `related`) are
-  right;
-- `status` is `read`, or `verified` where the rule in `docs/knowledge-base.md` "Statuses"
-  says so (a re-read); every section filled in (`- none` where there's nothing to say);
-- `kb.py check` and `kb.py index --check` exit 0; the note is under the length the docs give.
+**Note** (stage 3), **question page** and **plan premises**: the research repo's
+`docs/kb-review.md`, "Note checklist", "Question-page checklist" and "Plan checklist"; the
+reviewer loads `kb-write` (`kb-use` for a plan). The experiment checklists below are this
+skill's until the research repo's docs take them over.
 
 **Abandoned plan** (after an abandon run): plan.md has `status: abandoned`; the user's reason
 is under `## Method`; nothing else changed besides what `kb.py index` regenerates
@@ -368,24 +377,15 @@ clean code review):
 
 ## 6. Searching the KB
 
-Don't load notes whole. In order, stopping when you have enough:
-1. If you know the research area, read its primer `~/code/research/kb/primers/<area>.md` if one
-   exists (when `kb.py check` says it is stale, trust the notes' claims over it), then the area
-   page `kb/areas/<area>.md`. Otherwise read `kb/INDEX.md` (one line per paper: id, year, title,
-   tags, status, TL;DR; and the experiments table) to find the area, then its primer and page.
-2. `kb.py search <query> [--tag t] [--status s] [--limit n]`: prints `id §section L<line>:
-   snippet`.
-3. `kb.py show <id>`: frontmatter, the heading outline with line numbers, the claims and the
-   backlinks, without the body.
-4. Read only the line ranges you need from the note (`offset`/`limit`), with Grep as a fallback.
+Load `kb-use` and follow it: the order and the commands are `docs/kb-use.md`, "Search order"
+(a question page first, then `kb.py related`, primers and area pages, `kb.py search` and
+`kb.py show`, then only the line ranges you need). Run them in the main checkout for merged
+knowledge, or in a worktree for a branch's. Put the claim ids and line ranges in briefs, not
+the text.
 
-The repo's mirror of this order is `docs/knowledge-base.md`, "Searching the KB". When
-`kb.py check` warns after a reader's or experimenter's change that a primer is stale, the report
-lists the warnings and the supervisor decides whether to refresh it (edit, then
-`kb.py stamp <area>`).
-
-Run them in the main checkout for merged knowledge, or in a worktree for a branch's. Put the ids
-and line ranges in briefs, not the text.
+When a worker's report lists `kb.py check` warnings at a primer or a question page its change
+made stale, the supervisor decides whether to refresh it (a fixer, or the page's writer; the
+steps are `docs/knowledge-base.md` "Primers" and `docs/kb-use.md` "Writing a question page").
 
 ## 7. Absorbing research work
 
