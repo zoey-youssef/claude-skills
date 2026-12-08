@@ -279,7 +279,7 @@ in the sweep; when, §7):
 # research-kb-sweep-<YYYY-MM-DD>
 ## Brief
 - Task: run the contradiction sweep over the research KB's notes read since <since date> and label its candidate pairs. Model: opus (implementer-class: you write one record file; you change no repo).
-- Goal: find claims in different notes that contradict each other, so plans and question pages don't rest on one side of a conflict nobody noticed (user, 2026-12-06: D5 b). Report the yield plainly, a low one included: it decides whether the sweep continues.
+- Goal: find claims in different notes that contradict each other, so plans and question pages don't rest on one side of a conflict nobody noticed (user, 2026-12-06). Report the yield plainly, a low one included: it decides whether the sweep continues.
 - Done when: every pair shown is labelled; every `contradicts` label has two page citations; the record exists at ~/code/.supervisor/plans/res/kb-sweeps/<YYYY-MM-DD>.md (new) and its label counts sum to the pairs shown; nothing in the research repo changed.
 - Repo: none (reads /Users/zyoussef/code/research through a detached worktree it removes, and its papers/). Branch: none. Worktree: none of its own.
 - Files owned: the record file.
@@ -415,7 +415,7 @@ On top of `change-lifecycle` step 7:
   something) goes into the research repo's docs, or this plugin, on a follow-up branch; bump the
   plugin's patch version for changes here.
 
-**The contradiction sweep** (user, 2026-12-06: D5 b, recurring). When a reader batch merges,
+**The contradiction sweep** (user, 2026-12-06, recurring). When a reader batch merges,
 count the notes on `main` whose `read` date is on or after the date of the newest record in
 `~/code/.supervisor/plans/res/kb-sweeps/` (the same notes `--since` that date takes). At **50** or more, file a sweep (the template in §3),
 and run it before any replan of research work. One labeller, an `implementer` on Opus, at most
