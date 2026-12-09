@@ -23,12 +23,14 @@ Loop, forever:
    - then the `detail` as given (run conclusions and failing jobs, the command's output, or the
      schedule that fired). Don't add advice or fetch logs: whoever asked decides what to do.
    **Answer-gated events:** when the watch's note starts with `od-answers <artifact url>`,
-   first check that page for answers: load ArtifactData (ToolSearch `select:ArtifactData`) and
-   call it with action `list`, collection `answers` and that url. No documents: deliver
+   first check that page for answers with the artifact database's list call. Its name differs
+   between sessions: try ToolSearch `select:ArtifactData` (then action `list`) and, if that
+   finds nothing, ToolSearch `db_list` (the claude-artifacts `db_list` tool); never decide it's
+   missing without both searches. Call it with collection `answers` and that url. No documents: deliver
    nothing, just ack the event. One or more: deliver it as above, adding a line
    `answers: <n> (<doc ids>)`; don't quote the documents' contents. If the call fails, deliver
    the event with the error line instead, so a broken check is never silent. This is the only
-   ArtifactData call you make: read-only, on the url the note names.
+   artifact-database call you make: read-only, on the url the note names.
    Then `python3 $W ack <event id> ...` for the ones you delivered or gated. If a send fails (the agent
    no longer exists), send that event to `Supervisor` instead, saying who it was for, and ack it.
 4. Go back to 1.
