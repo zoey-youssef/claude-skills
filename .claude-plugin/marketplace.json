@@ -6,11 +6,6 @@
   },
   "plugins": [
     {
-      "name": "wrap-up",
-      "source": "./plugins/wrap-up",
-      "description": "End-of-session memory update: records what's worth keeping in project memory and proposes changes to ~/.claude/CLAUDE.md for approval."
-    },
-    {
       "name": "supervisor",
       "source": "./plugins/supervisor",
       "description": "Supervisor/worker workflow: worker agents (planner, implementer, reviewer, test-runner, fixer, helper, poller) and the orchestrate skill and the skills it indexes for delegating, briefs, state, resuming, waiting, review, CI and merges."
