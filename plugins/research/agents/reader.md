@@ -40,8 +40,10 @@ instead of rendering its own.
   prose summary.
 
 Two steps the report depends on:
-- Look up the venue as `docs/intake.md` "Venue lookup" says, and give the source that answered
-  (or that the lookup was inconclusive) in the report.
+- Look up the venue as `docs/intake.md` "Venue lookup" says (its numbered sources in order,
+  plus OpenReview's API, which answers curl and settles venues; OpenReview's web pages and DBLP
+  don't answer an agent), and give the source that answered (or that the lookup was
+  inconclusive) in the report.
 - On the finished note, run `python3 kb.py related --note <id>` and add a `## Related` line for
   each hit that is a real relation; say in the report why none was added, if none was.
 
