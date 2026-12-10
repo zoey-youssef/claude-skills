@@ -122,7 +122,8 @@ exploratory, go to `reproducing` instead unless a repro report's `inputs` and
 ## 2. Intake (stage 1)
 
 Who picks papers, the nomination rule and its caps (3 per task, 3 per chain, open access only),
-re-reads, PDF storage and licensing are `docs/intake.md`, "Choosing papers", "Storing PDFs" and
+re-reads, PDF storage (a new intake's folder is `papers/<note id>/`; some older ones are named
+by arXiv id) and licensing are `docs/intake.md`, "Choosing papers", "Storing PDFs" and
 "Licensing". What the supervisor does:
 - **User-supplied** arXiv id, URL or local PDF: name it in a reader's brief.
 - **Search on request:** run the intake tool's search mode yourself (it lists candidates and
@@ -147,7 +148,7 @@ the doc sections that decide, never restate them.
 ```
 # research-paper-<id>
 ## Brief
-- Task: read <paper: arXiv id | URL | ~/code/research/papers/<id>/paper.pdf> into kb/papers/<id>.md, status by docs/knowledge-base.md "Statuses" (`read`, or `verified` on a re-read where it says so).
+- Task: read <paper: arXiv id | URL | ~/code/research/papers/<note id, or arXiv id for an older note>/paper.pdf> into kb/papers/<id>.md, status by docs/knowledge-base.md "Statuses" (`read`, or `verified` on a re-read where it says so).
 - Repo: /Users/zyoussef/code/research, branch paper-<id> off origin/main, worktree ~/code/.supervisor/worktrees/research/paper-<id>.
 - Note id: <predicted by docs/knowledge-base.md "Paper ids"; a suggestion the reader checks and reports on>.
 - Focus: <what the user cares about, e.g. "the claims an O(N) NumPy implementation can test">; or "general". In words, never assumption ids (docs/intake.md "Reader tasks").
@@ -155,7 +156,7 @@ the doc sections that decide, never restate them.
 - Existing note: <none | re-read: keep claim ids, add new ones after the last>.
 - Done when: `kb-write`'s "A paper note" steps are done, the note meets docs/kb-review.md "Note checklist", kb.py check and kb.py index --check exit 0, committed, report in this file.
 ## Rules
-- PDFs stay in ~/code/research/papers/<id>/, never committed. Don't fetch papers beyond the ones above; list them under "Papers worth reading next".
+- PDFs stay under ~/code/research/papers/ (docs/intake.md "Storing PDFs"), never committed. Don't fetch papers beyond the ones above; list them under "Papers worth reading next".
 ## Checkpoints
 ```
 
@@ -231,7 +232,7 @@ them. Wait on the run as §5 says.
 needs a paper the KB lacks, list it under `### Papers to pull` instead of guessing":
 - a note or a question page: "load `kb-write` and apply docs/kb-review.md's <Note | Question-page>
   checklist". For a note, give the PDF path and the page renders the reader left in
-  `<main>/papers/<id>/pages/`;
+  the paper's `<main>/papers/<note id, or arXiv id for an older note>/pages/`;
 - an abandoned plan or an experiment: "apply the <abandoned plan | experiment code | experiment>
   checklist in `~/.claude/skills/research/SKILL.md` §4". For an experiment, give the 7a
   report's heading;
@@ -286,7 +287,7 @@ in the sweep; when, §7):
 - Not to touch: the research repo's checkout, branches and notes (`git worktree add --detach` and `git worktree remove` are the only git writes).
 - Contracts: `kb.py pairs` output, the labels and `unchecked` in /Users/zyoussef/code/research/docs/kb-review.md "Contradiction sweep" (load `kb-write`).
 - Context: /Users/zyoussef/code/research/CLAUDE.md; docs/knowledge-base.md "Claims", "Assumptions" and "Links and Related"; docs/intake.md "Reading" (tables from page images); the previous record in ~/code/.supervisor/plans/res/kb-sweeps/ for its layout.
-- Environment: ~/code/.supervisor/environment.md (mac); PDFs are under /Users/zyoussef/code/research/papers/<id>/paper.pdf in the main checkout, not in a worktree.
+- Environment: ~/code/.supervisor/environment.md (mac); PDFs are under /Users/zyoussef/code/research/papers/ in the main checkout, not in a worktree, in each note's folder as docs/intake.md "Storing PDFs" says (note id, or arXiv id for some older notes).
 - Checks to run: `git -C /Users/zyoussef/code/research status --porcelain` prints nothing you caused; the counts sum.
 - Constraints: record `origin/main`'s commit and run `python3 kb.py pairs --since <since date> --max <budget, 100>` in a detached worktree at it, ~/code/.supervisor/worktrees/research/kb-sweep-<YYYY-MM-DD> (new), never one under the checkout; don't raise `--max`; label the pair text as printed at that commit. The record: the commit, the command, its `pairs: <shown> of <found>` line, the count per label, the yield (`contradicts` per 100 pairs), the `contradicts`, `unchecked` and `different setting` pairs in full, the rest as ids with their label, and last any claim that looks wrong in its note (an audit matter, for the supervisor). Fix nothing; fetch no paper.
 ```

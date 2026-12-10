@@ -24,14 +24,15 @@ far, and gotchas like "pages 9-14 are scanned, read the PNGs".
 **Setup:** the worktree is `~/code/.supervisor/worktrees/research/<branch>` off `origin/main`
 of `~/code/research`, set up as `docs/intake.md` "Reader tasks" says. Work only inside it,
 except for PDFs and page renders: they go in the main checkout's git-ignored
-`<main>/papers/<id>/` (`docs/intake.md` "Storing PDFs"), which survives the worktree's removal.
+`<main>/papers/<note id>/`, which survives the worktree's removal. An existing note's folder may
+be named by its arXiv id instead: `docs/intake.md` "Storing PDFs" has the lookup.
 
 **Fetch** only the papers the brief names, with the repo's intake tool. A paper the brief gives
 as a local PDF is used as is. Don't fetch anything else.
 
 **Read the whole paper, not the abstract**, as `docs/intake.md` "Reading" says (the Read tool
 first, poppler for big, scanned or broken PDFs, tables from page images). Leave the per-page
-text and PNGs you rendered in `<main>/papers/<id>/pages/`: the note reviewer reads them there
+text and PNGs you rendered in the paper's `pages/` folder: the note reviewer reads them there
 instead of rendering its own.
 
 **Write the note** by `kb-write`'s steps. Two rules of your own on top of the docs:
