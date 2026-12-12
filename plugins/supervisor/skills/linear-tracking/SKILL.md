@@ -127,6 +127,16 @@ without opening anything else. The user answers in a comment, or in chat. Then, 
 write the answer in the task file, add its line to `decisions/<project>.md` with the issue id
 (`supervisor-state`), comment it on the issue if it came in chat, remove `waiting-on-zoey` and set the issue to Done.
 
+## Images
+
+Any picture the user should look at (a comparison for a visual approval, a contact sheet, a
+chart, a screenshot) also goes on the issue it belongs to, embedded in the comment that asks
+(user, 2026-12-12). Send it in chat too (SendUserFile). How: `prepare_file_upload` with the
+exact byte size, then within 60 s `curl -X PUT --data-binary @<file>` to its `uploadRequest.url`
+with every header in `uploadRequest.headers` verbatim, then put the returned `markdown` in the
+comment. Upload one file at a time. Only files you'd show the user anyway: never ROM data, keys
+or local paths.
+
 ## Papers
 
 Paper candidates are `to-read` issues in the project "Knowledge Base & Research Tooling":
