@@ -6,12 +6,14 @@ Usage:
   ledger.py [-f FILE] set <id> <field>=<value> [<field>=<value> ...]
   ledger.py [-f FILE] add <id> [<field>=<value> ...]
   ledger.py [-f FILE] delete <id>
+  ledger.py [-f FILE] migrate
   ledger.py [-f FILE] gpu [--machine M] show
   ledger.py [-f FILE] gpu [--machine M] claim <holder>
   ledger.py [-f FILE] gpu [--machine M] release <holder>
 
 Fields are the table's column names, case-insensitive, with '-' or '_' for spaces
-(e.g. stage, agent, commit, ci, next-action). An empty value is stored as '—'.
+(e.g. linear, stage, agent, commit, ci, next-action). An empty value is stored as '—'.
+`linear` is the task's Linear issue id (e.g. ZOE-19).
 
 The ledger is the first markdown table whose first column is `id`. Only the
 touched row changes; every other line is kept byte for byte. Each edit holds an
@@ -25,6 +27,9 @@ Fails loudly (exit 1, message on stderr) when the id matches no row or more than
 one, a field is unknown, a value contains '|' or a newline, or the table is
 malformed. `add` creates the ledger, with the standard columns, if it doesn't
 exist.
+
+`migrate` adds any standard column an older ledger's table lacks (today `linear`),
+as '—' in every row, under the same lock; it's a no-op once they're all there.
 
 `gpu` edits a Holder line under the `## GPU slot` heading, under the same lock,
 keeping the rest of that line. A slot line is `- Holder: <name>.` for a single slot, or
@@ -48,7 +53,7 @@ import tempfile
 import time
 
 DEFAULT_FILE = os.path.expanduser("~/code/.supervisor/ledger.md")
-COLUMNS = ["id", "repo", "branch", "worktree", "agent", "stage", "commit", "CI", "next action"]
+COLUMNS = ["id", "linear", "repo", "branch", "worktree", "agent", "stage", "commit", "CI", "next action"]
 EMPTY = "—"
 CELL_SPLIT = re.compile(r"(?<!\\)\|")
 
@@ -130,7 +135,9 @@ def parse_assignments(header, assignments):
             raise LedgerError(f"expected <field>=<value>, got {a!r}")
         name, value = a.split("=", 1)
         if norm(name) not in index:
-            raise LedgerError(f"unknown field {name!r}; fields: {', '.join(header)}")
+            known = norm(name) in map(norm, COLUMNS)
+            hint = " (this ledger predates it: run ledger.py migrate)" if known else ""
+            raise LedgerError(f"unknown field {name!r}; fields: {', '.join(header)}{hint}")
         col = index[norm(name)]
         if col == 0:
             raise LedgerError("the id can't be changed with set; delete and add the row instead")
@@ -270,9 +277,35 @@ def run(args):
                 gpu(args)
     elif args.command == "show":
         edit(args)
+    elif args.command == "migrate":
+        with locked(args.file, args.lock_timeout):
+            migrate(args)
     else:
         with locked(args.file, args.lock_timeout):
             edit(args)
+
+
+def migrate(args):
+    try:
+        lines = read_lines(args.file)
+    except FileNotFoundError:
+        raise LedgerError(f"{args.file} doesn't exist")
+    header, start, end = find_table(lines)
+    missing = [c for c in COLUMNS if norm(c) not in map(norm, header)]
+    if not missing:
+        print(f"{args.file}: no columns missing", file=sys.stderr)
+        return
+    table = [header] + [cells(line) for line in lines[start - 1:end]]
+    for column in missing:
+        # After the column before it in COLUMNS, which exists by now: `id` always
+        # does, and earlier missing ones were just added.
+        before = norm(COLUMNS[COLUMNS.index(column) - 1])
+        at = [norm(h) for h in table[0]].index(before) + 1
+        for row, value in zip(table, [column, "---"] + [EMPTY] * (end - start)):
+            row.insert(at, value)
+    lines[start - 2:end] = [format_row(row) for row in table]
+    write_atomically(args.file, lines)
+    print(f"{args.file}: added {', '.join(missing)}")
 
 
 def edit(args):
@@ -329,6 +362,7 @@ def main():
         p.add_argument("id")
         if takes_fields:
             p.add_argument("fields", nargs="*", metavar="field=value")
+    sub.add_parser("migrate", help="add the standard columns an older ledger lacks")
     g = sub.add_parser("gpu", help="show, claim or release the GPU slot")
     g.add_argument("--machine", metavar="M",
                    help="which slot line, by its label's first word (mac, theaterpc); required with several")

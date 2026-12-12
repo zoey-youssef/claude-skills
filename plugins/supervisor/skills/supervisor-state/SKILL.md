@@ -10,7 +10,8 @@ stop or fail too, and nothing in a worker's context is safe until it's on disk.
 So all orchestration state lives on disk, in `~/code/.supervisor/` (not memory, not a repo):
 
 - **`ledger.md`:** one row per active task:
-  - id (`<repo>-<branch>`, unique across repos), repo, branch, worktree;
+  - id (`<repo>-<branch>`, unique across repos), `linear` (its Linear issue, `ZOE-n`), repo,
+    branch, worktree;
   - agent: the type and its background session's name and id (`implementer site-ktor3 dc049bc1`),
     plus `(fable)` or `(sonnet)` where the model isn't the definition's;
   - stage: `planned` | `implementing` | `review N` (reviewer running) | `addressing N`
@@ -41,10 +42,11 @@ So all orchestration state lives on disk, in `~/code/.supervisor/` (not memory, 
   (`.ledger.md.lock`, failing after 10 s if the holder hangs) so parallel calls don't lose
   updates, and replaces the file atomically:
   ```
-  ledger.py add <id> repo=<repo> branch=<branch> worktree=<path> agent=implementer stage=implementing next-action="…"
+  ledger.py add <id> linear=ZOE-<n> repo=<repo> branch=<branch> worktree=<path> agent=implementer stage=implementing next-action="…"
   ledger.py set <id> stage="review 1" commit=<sha> next-action="…"
   ledger.py show <id>
   ledger.py delete <id>
+  ledger.py migrate                            # adds columns an older ledger lacks (linear)
   ledger.py gpu --machine mac show              # prints the holder, or none
   ledger.py gpu --machine mac claim <holder>    # exit 2 if someone else holds it
   ledger.py gpu --machine theaterpc release <holder>  # exit 2 if someone else holds it

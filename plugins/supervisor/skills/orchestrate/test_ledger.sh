@@ -91,12 +91,30 @@ expect "missing = fails" 1 L set a-one stage
 unchanged "refused edits"
 ls -A "$scratch" | grep -q '^\.ledger\..*\.tmp$' && fail "temp file left behind" || pass "no temp files left behind"
 
+# migrate: the ledger above predates the linear column
+expect "set linear on an old ledger fails" 1 L set a-one linear=ZOE-1
+grep -q "ledger.py migrate" "$scratch/err" && pass "the message names migrate" || fail "old-ledger message: $(cat "$scratch/err")"
+unchanged "set linear on an old ledger"
+old_row="$(row a-one)"
+expect "migrate" 0 L migrate
+[ "$(sed -n 3p "$f")" = "| id | linear | repo | branch | worktree | agent | stage | commit | CI | next action |" ] \
+  && pass "migrate adds the column after id" || fail "migrated header: $(sed -n 3,4p "$f")"
+[ "$(row a-one)" = "| a-one | — |${old_row#| a-one |}" ] && pass "migrate keeps every other cell" || fail "migrated row: $(row a-one)"
+[ "$(grep -c '^| dup | — |' "$f")" -eq 2 ] && pass "migrate covers every row" || fail "migrated duplicates"
+[ "$(sed '1,/^$/d; /^|/d' "$scratch/before")" = "$(sed '1,/^$/d; /^|/d' "$f")" ] && pass "migrate leaves the notes alone" || fail "migrate touched the notes"
+expect "set linear" 0 L set a-one linear=ZOE-19
+row a-one | grep -q '^| a-one | ZOE-19 | a |' && pass "linear stored" || fail "linear row: $(row a-one)"
+snapshot
+expect "migrate again is a no-op" 0 L migrate
+unchanged "second migrate"
+
 # malformed table
 printf '| id | repo |\n|---|---|\n| a | b | c |\n' >"$f"; snapshot
 expect "row with wrong cell count fails" 1 L set a repo=x
 unchanged "malformed table"
 printf '# no table\n' >"$f"
 expect "missing table fails" 1 L set a repo=x
+expect "migrate without a table fails" 1 L migrate
 
 # parallel edits: the lock must keep every update
 rm -f "$f"
@@ -124,7 +142,7 @@ expect "set works once the holder is gone" 0 L set p1 stage=ci
 # symlinked ledger: edited at its target, the link stays
 mv "$f" "$scratch/target.md"; ln -s "$scratch/target.md" "$f"
 expect "set through a symlink" 0 L set p1 stage=merged
-[ -L "$f" ] && grep -qF "| p1 | — | — | — | — | merged |" "$scratch/target.md" \
+[ -L "$f" ] && grep -qF "| p1 | — | — | — | — | — | merged |" "$scratch/target.md" \
   && pass "symlink kept, target edited" || fail "symlink replaced or target unchanged"
 rm -f "$f" "$scratch/target.md"
 
@@ -137,7 +155,7 @@ rm -f "$f"
 expect "set on missing file fails" 1 L set a stage=ci
 [ -e "$f" ] && fail "set created the file" || pass "set doesn't create the file"
 expect "add creates the ledger" 0 L add first stage=planned
-[ "$(sed -n 3p "$f")" = "| id | repo | branch | worktree | agent | stage | commit | CI | next action |" ] \
+[ "$(sed -n 3p "$f")" = "| id | linear | repo | branch | worktree | agent | stage | commit | CI | next action |" ] \
   && pass "new ledger has the standard columns" || fail "new header: $(sed -n 3p "$f")"
 expect "delete last row" 0 L delete first
 grep -q "no rows left" "$scratch/err" && pass "delete warns when the table is empty" || fail "empty warning"
