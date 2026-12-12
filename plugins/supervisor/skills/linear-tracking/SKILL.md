@@ -131,7 +131,7 @@ write the answer in the task file, add its line to `decisions/<project>.md` with
 
 Any picture the user should look at (a comparison for a visual approval, a contact sheet, a
 chart, a screenshot) also goes on the issue it belongs to, embedded in the comment that asks
-(user, 2026-12-12). Give its full local path in chat too (not SendUserFile, which shows the user only an unclickable card). How: `prepare_file_upload` with the
+(user, 2026-12-12). In chat too: give its full local path (the terminal shows a SendUserFile file only as a card) and send it with SendUserFile (for the app and web views). How: `prepare_file_upload` with the
 exact byte size, then within 60 s `curl -X PUT --data-binary @<file>` to its `uploadRequest.url`
 with every header in `uploadRequest.headers` verbatim, then put the returned `markdown` in the
 comment. Upload one file at a time. Only files you'd show the user anyway: never ROM data, keys
