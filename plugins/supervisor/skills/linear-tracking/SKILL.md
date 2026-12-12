@@ -165,11 +165,11 @@ issues. The sync above, from its stored time, covers longer gaps and the other c
 - An issue id written in a description adds a "related" link by itself.
 - No tool creates an initiative; the user does.
 
-## Legacy, until the user retires it
+## The old task system (retired 2026-12-12)
 
-The Open Decisions page, the ledger's planning sections (task graph, batches, pending
-decisions, follow-ups) and its rows for work nobody is running stay until the user says to
-retire them: don't delete them or their tools. Nothing new goes there, except merge
-pre-approvals, which the merge step checks in the ledger (`change-lifecycle` step 6). Keep acting on answers
-given on the page (the `od-answers` watch) and close each question as before.
+The user retired the ledger's planning sections and the Open Decisions page (ZOE-126). They are
+archived in `~/code/.supervisor/decisions/ledger-archive-2026-12-12.md`, with each item's Linear
+coverage in `tasks/linear-retire.md`; the standing cross-repo rules moved to
+`decisions/cross-project.md`. Nothing goes there any more: the ledger keeps only live rows, the
+agent cap, the GPU slots and merge pre-approvals (`change-lifecycle` step 6 checks those).
 `~/code/.supervisor/linear-map.json` maps the old ledger ids and follow-ups to their issues.

@@ -48,6 +48,6 @@ description: How the supervisor resumes after a restart or interruption - reconc
 3. Respawn the poller if it isn't running and `watch.py list` shows active watches or undelivered
    events (`watches`).
 4. Re-ask the user any pending decision (open `decision` and `waiting-on-zoey` issues without an
-   answer, and what's still open on the legacy Open Decisions page), and give them again the
+   answer), and give them again the
    checklist of each `awaiting-user` row without a recorded result. Briefly tell them what was
    resumed.

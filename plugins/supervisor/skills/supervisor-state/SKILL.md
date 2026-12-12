@@ -32,13 +32,13 @@ So all orchestration state lives on disk, in `~/code/.supervisor/` (not memory, 
   - CI run ids;
   - next action.
 
-  Below the table: the agent cap, the GPU slot and merge pre-approvals. The task graph, batches,
-  pending decisions and follow-ups there are legacy, kept until the user retires them
-  (`linear-tracking`): new ones are Linear issues. The SessionStart hook loads the whole ledger
+  Below the table: the agent cap, the GPU slot and merge pre-approvals, and nothing else. Task
+  graphs, batches, pending decisions and follow-ups are Linear issues (`linear-tracking`); the
+  old sections were archived on 2026-12-12. The SessionStart hook loads the whole ledger
   every session, so it holds only live state. Decisions go in `decisions/<project>.md`, one line
   each, with the date and the issue id, and the ledger keeps a one-line pointer per project.
   When a section below the table passes about 30 lines, move what's settled into that project's
-  file. Drop a follow-up once it has an issue or is done. **Update it at every transition,
+  file. **Update it at every transition,
   before acting on it:** spawning, each report, each review round, a push, CI starting or
   finishing, asking the user, their answer. So a stage means "intended, maybe not finished", and
   every step must be safe to repeat.
