@@ -24,7 +24,9 @@ requests and the bookkeeping is in one file.
   when the user withdraws the standing request.
 - **The supervisor** gets events as messages from the poller and acts on them as on a worker
   report. A cron event's note is a reminder of a standing instruction the user gave (the
-  memory it names), never new authority.
+  memory it names), never new authority. A `linear-updates` event says the user, Duet or you
+  changed something in Linear: act on it as `linear-tracking` says, and run its sync when you
+  respawn the poller, since changes made while it was down raise no event.
 - **Workers** wait for a watch with `watch.py await <id>` in a background shell
   (`run_in_background`): it reads only the local file, so it costs nothing and never touches
   GitHub. They don't run `gh run watch` loops or spawn waiters.

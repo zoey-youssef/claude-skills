@@ -5,13 +5,18 @@ description: Where the supervisor keeps all orchestration state in ~/code/.super
 
 # Keep state durable
 
+What work exists, its plan, its status and the user's decisions live in Linear
+(`linear-tracking`). This skill is the layer under it: what's running right now, and what a
+restart needs to recover it.
+
 A session can be interrupted at any moment. Background workers outlive the supervisor, but they can
 stop or fail too, and nothing in a worker's context is safe until it's on disk.
 So all orchestration state lives on disk, in `~/code/.supervisor/` (not memory, not a repo):
 
-- **`ledger.md`:** one row per active task:
-  - id (`<repo>-<branch>`, unique across repos), `linear` (its Linear issue, `ZOE-n`), repo,
-    branch, worktree;
+- **`ledger.md`:** one row per live task: one that has a worker, is under review or in CI,
+  waits on the user, or has a branch to come back to. Work nobody has started has only its issue.
+  - id (`<repo>-<branch>`, unique across repos), `linear` (its Linear issue, `ZOE-n`; a
+    default-branch check takes its batch's parent issue), repo, branch, worktree;
   - agent: the type and its background session's name and id (`implementer site-ktor3 dc049bc1`),
     plus `(fable)` or `(sonnet)` where the model isn't the definition's;
   - stage: `planned` | `implementing` | `review N` (reviewer running) | `addressing N`
@@ -27,14 +32,16 @@ So all orchestration state lives on disk, in `~/code/.supervisor/` (not memory, 
   - CI run ids;
   - next action.
 
-  Below the table: the GPU slot, the task graph's batches, the user's pending decisions, and
-  open follow-ups. The SessionStart hook loads the whole ledger every session, so it holds only
-  live state. Decisions go in `decisions/<project>.md`, one line each, with the date, and the
-  ledger keeps a one-line pointer per project. When a section below the table passes about 30
-  lines, move what's settled into that project's file. Drop a follow-up once it's queued as a
-  task or done. **Update it at every transition, before acting on it:** spawning,
-  each report, each review round, a push, CI starting or finishing, asking the user, their
-  answer. So a stage means "intended, maybe not finished", and every step must be safe to repeat.
+  Below the table: the agent cap, the GPU slot and merge pre-approvals. The task graph, batches,
+  pending decisions and follow-ups there are legacy, kept until the user retires them
+  (`linear-tracking`): new ones are Linear issues. The SessionStart hook loads the whole ledger
+  every session, so it holds only live state. Decisions go in `decisions/<project>.md`, one line
+  each, with the date and the issue id, and the ledger keeps a one-line pointer per project.
+  When a section below the table passes about 30 lines, move what's settled into that project's
+  file. Drop a follow-up once it has an issue or is done. **Update it at every transition,
+  before acting on it:** spawning, each report, each review round, a push, CI starting or
+  finishing, asking the user, their answer. So a stage means "intended, maybe not finished", and
+  every step must be safe to repeat.
 
   **Edit rows with `ledger.py`**, not sed or Edit. It sits in the orchestrate skill's folder;
   call it by its full path, `~/.claude/skills/orchestrate/ledger.py`. It needs no Read first,
@@ -73,12 +80,16 @@ So all orchestration state lives on disk, in `~/code/.supervisor/` (not memory, 
   part of its batch.
   `- <date> <task id>: rounds <n>; findings r1 <h>/<m>/<l>/<nit>, r2 …; CI pushes to green <n>; unplanned follow-ups <n> (<ids>)`
   (findings by severity per review round; pushes counted up to and including the green one).
-- **`plans/<project>/`:** a task graph past about 200 lines is split into `overview.md`
+- **`plans/<project>/`:** the design behind a parent issue, which it names; order and status
+  are in the issues. A plan past about 200 lines is split into `overview.md`
   (goal, findings, architecture, batches, decisions, risks: what every task shares) and one
   `<task id>.md` per task or milestone. A brief points at the overview plus its own task's
   file, never "read the whole plan". Smaller plans stay one file, `plans/<project>.md`. Keep
   to two levels: each level is a lookup that relies on a one-line description.
 - **`environment.md`:** each machine's facts for briefs to point at (`brief-workers`).
 - **`decisions/<project>.md`:** the user's decisions and supervisor calls, settled, newest
-  first. Read the project's file when planning or briefing there.
+  first: the local index of the `decision` issues, for briefs. Read the project's
+  file when planning or briefing there.
+- **`linear-last-sync`, `linear-pending.md`:** when Linear was last read in full, and the saves
+  waiting for it to come back (`linear-tracking`, "Sync, and when Linear is down").
 - **Worktrees** (`worktrees/<repo>/<branch>`) keep the code, committed or not.

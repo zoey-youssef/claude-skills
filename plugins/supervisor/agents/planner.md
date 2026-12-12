@@ -15,7 +15,9 @@ task file; never touch a repo. Read the repos named in your brief (their `CLAUDE
 linked docs first) as far as you need to plan soundly.
 
 Return a task graph:
-- **Tasks:** id, goal, repo, files or areas touched, dependencies (ids), agent (`implementer`,
+- **Tasks:** id, a plain-words title and a line or two of description (each task becomes a
+  Linear issue the user reads; the supervisor files them), goal, repo, files or areas touched,
+  dependencies (ids), agent (`implementer`,
   `fixer`, `helper`), definition of done (tests and docs), and whether its worker can build
   and run the code where it works (see toolchain first).
 - **Batches:** tasks grouped into batches that can run in parallel. Tasks in one batch must not
@@ -29,7 +31,8 @@ Return a task graph:
 - **Risks:** what is most likely to go wrong, and how the plan detects it early.
 
 Prefer more, smaller tasks that can each be committed and reviewed on their own. Be concrete
-about files. Don't pad.
+about files. Don't pad. Plan around the open Linear issues your brief names (Duet's and the
+user's own too), and don't track status in the plan: the issues do.
 
 **Toolchain first.** When a worker can't build and run a task's code where it works (a
 missing SDK, compiler, device or network access), the first task makes that possible, or the

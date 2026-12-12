@@ -24,6 +24,9 @@ delegates and owns memory; workers go deep on one task each and are discarded af
   comes:
   - `brief-workers`: spawning workers as background sessions, briefs (a template, and
     `orchestrate/brief_check.py` to check the paths a brief names exist), task files, handbacks;
+  - `linear-tracking`: Linear as the source of truth for what work exists, its task graph,
+    status and the user's decisions; whose issues are whose, what each transition saves, and
+    acting on the poller's Linear events;
   - `supervisor-state`: the ledger and `ledger.py`, task files, plans, decisions;
   - `supervisor-resume`: reconciling the ledger with git and CI after a restart;
   - `watches`: waiting on CI, files or schedules through `watch.py` and the poller;
@@ -37,7 +40,7 @@ delegates and owns memory; workers go deep on one task each and are discarded af
 - `worker-rules` skill: the rules all workers share (worktrees, checkpoints, git, the GPU slot,
   TheaterPC, the review loop, the handback), written once and loaded first by every agent but the
   poller (a first-step line: `skills:` doesn't preload `claude --agent` sessions), so each agent file holds only its role's rules.
-- Resumable: orchestration state (`ledger.md`, per-task files with checkpoints and reports,
+- Resumable: what's running now (`ledger.md`, per-task files with checkpoints and reports,
   worktrees) lives in `~/code/.supervisor/`, so a restarted supervisor reconciles it with git and
   CI and re-spawns workers from their checkpoints. `orchestrate/ledger.py` edits ledger rows by
   id and fails loudly when the id matches no row or several (tests: `test_ledger.sh`).

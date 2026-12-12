@@ -56,6 +56,10 @@ session list (`claude agents`) and survives a restart of the supervisor:
   is tested: a `/plugin install` namespaces skills (`supervisor:worker-rules`), so the names may
   not resolve there.
 
+**Every task has a Linear issue before its worker starts** (`linear-tracking`, which
+also says what to do when Linear is down): its id goes in
+the brief and the ledger row, and the issue moves to In Progress at the spawn.
+
 **Write each brief from `brief-template.md`** beside this skill
 (`~/.claude/skills/brief-workers/brief-template.md`): goal, done when, repo and branch, files
 owned and not to touch, contracts with pointers, context, environment, checks and constraints.

@@ -31,6 +31,12 @@ description: How the supervisor resumes after a restart or interruption - reconc
 
    Where reality is ahead, move the row forward. Where it's behind (e.g. `pushed` but the branch
    isn't on the remote), move it back and redo that step.
+   Then sync Linear (`linear-tracking`, "Sync, and when Linear is down"; if it's down, go on
+   from the local files as that says). Give a live row without an issue one. Git and the ledger
+   win on how far a task got: save the status it should have. The user's own changes (a cancel,
+   a move to Todo, a comment) win on whether it goes on. An In Progress `Supervisor` issue
+   without a row, unless it's a parent with open sub-issues, is either finished (set it to Done)
+   or lost (give it a row from its task file).
 2. Check `claude agents --json --all` for each row's session. One still running carries on: tell it
    the supervisor restarted only if it's waiting on you. Respawn the rest fresh:
    - implementers and fixers get their task file, the worktree and "resume from your
@@ -41,5 +47,7 @@ description: How the supervisor resumes after a restart or interruption - reconc
      is already in the task file (step 1).
 3. Respawn the poller if it isn't running and `watch.py list` shows active watches or undelivered
    events (`watches`).
-4. Re-ask the user any pending decision, and give them again the checklist of each
-   `awaiting-user` row without a recorded result. Briefly tell them what was resumed.
+4. Re-ask the user any pending decision (open `decision` and `waiting-on-zoey` issues without an
+   answer, and what's still open on the legacy Open Decisions page), and give them again the
+   checklist of each `awaiting-user` row without a recorded result. Briefly tell them what was
+   resumed.

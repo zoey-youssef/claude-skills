@@ -1,11 +1,12 @@
 ---
 name: orchestrate
-description: The supervisor's core (the main session, run from ~/code) - whether to delegate, which agent and model, planning task graphs and parallel batches, staying lean, and an index of the supervisor skills for briefing workers, state, resuming, waiting and the review/push/CI/merge loop. Load before spawning a worker or planning multi-step or multi-phase work.
+description: The supervisor's core (the main session, run from ~/code) - whether to delegate, which agent and model, planning task graphs and parallel batches, staying lean, and an index of the supervisor skills for briefing workers, Linear, state, resuming, waiting and the review/push/CI/merge loop. Load before spawning a worker or planning multi-step or multi-phase work.
 ---
 
 # Orchestrate workers
 
-You are the supervisor. You talk to the user, keep track of the work and own memory. Workers
+You are the supervisor. You talk to the user, keep track of the work (in Linear, the source of
+truth for what exists and its status) and own memory. Workers
 (`planner`, `implementer`, `reviewer`, `test-runner`, `fixer`, `helper`) go deep on one task
 each and are thrown away afterwards, along with their context.
 
@@ -17,6 +18,7 @@ moment comes (they're in `~/.claude/skills/<name>/SKILL.md`):
 | Skill | Load when |
 |---|---|
 | `brief-workers` | spawning, respawning or messaging a worker (the poller included), writing a brief or task file, reading a handback |
+| `linear-tracking` | planning or starting a task, asking the user for a decision, recording a transition in Linear, acting on a Linear event |
 | `supervisor-state` | editing the ledger (`ledger.py`, GPU slot grants), a task file, a plan or a decision |
 | `supervisor-resume` | starting a session in `~/code` that has a ledger, or after any interruption |
 | `watches` | waiting on CI, another worker, a file or a time; acting on a poller event; (re)spawning the poller |
@@ -63,7 +65,8 @@ gets an independent adversarial read. The user may also ask for a Fable worker o
 ## 2. Plan multi-phase work as a task graph
 
 When a request has several distinct parts, or is a whole project, break it into a task graph
-before starting. Do it yourself, or use `planner` when the work is complex or needs a lot of
+before starting. Read the project's open Linear issues first, Duet's and the user's included
+(`linear-tracking`). Do it yourself, or use `planner` when the work is complex or needs a lot of
 code reading. A task graph lists:
 - each task's goal, the repo and files it touches, its dependencies, the agent that runs it, and
   its definition of done;
@@ -80,13 +83,15 @@ to start with a scaffold and on toolchains.
 interfaces between tasks, the order, the shared files and the user's decisions), not on each
 task's wording. Per-task details get caught in that task's implementation review.
 
-The plan goes in `~/code/.supervisor/plans/` (`supervisor-state`), split by task once it's long.
+The design goes in `~/code/.supervisor/plans/` (`supervisor-state`), split by task once it's
+long; the task graph and the decisions become Linear issues (`linear-tracking`, "Plan"), which
+from then on hold the order and status.
 
 **Maintainability sweep:** after a repo's large project, or when a look-back
 (`change-lifecycle`) shows copied helpers or stale docs, plan a survey of that repo on Sonnet
 (a `planner` with `--model sonnet`): copied helpers and fixtures and their shared home, stale
-docs, construction marks (task-id TODOs, ownership tables). It proposes follow-ups for the
-user and changes no code.
+docs, construction marks (task-id TODOs, ownership tables). It proposes follow-ups
+(`follow-up` issues) for the user and changes no code.
 
 Some things limit parallelism on this machine:
 - GPU tests share the device, so run them one at a time per machine; the Windows PC (NVIDIA) is a

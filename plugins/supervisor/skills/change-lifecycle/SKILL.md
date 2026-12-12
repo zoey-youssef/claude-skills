@@ -5,6 +5,9 @@ description: The supervisor's loop for one change once a worker reports ready fo
 
 # Lifecycle of a change
 
+The task's Linear issue follows along at the few transitions `linear-tracking` lists
+("Statuses and transitions"): review clean, the merge ask, merged, abandoned.
+
 1. The `implementer` commits on its working branch, runs the targeted local checks, and reports
    **ready for review**. It doesn't push.
 2. Spawn a `reviewer` on the branch's diff (`git -C <worktree> diff origin/<default>...HEAD`),
@@ -73,9 +76,10 @@ description: The supervisor's loop for one change once a worker reports ready fo
 6. When CI is green and the task file's reports have repo-doc learnings not yet in their "Docs
    updated" items, tell the implementer to commit them on the branch (it knows the docs; you
    don't read them), and send that through review and CI too. Then **ask the user for
-   permission to merge** (`awaiting-merge`): give a short summary and the potentially
-   controversial decisions from the reports. Once they agree (`approved`, then `merging`),
-   merge **on the remote**, never by checking out the user's checkout.
+   permission to merge** (`awaiting-merge`), in chat and as a `waiting-on-zoey` comment on the
+   issue: give a short summary and the potentially controversial decisions from the reports.
+   Once they agree (`approved`, then `merging`; `linear-tracking`, "What a comment can
+   authorize", says whether a Linear comment counts), merge **on the remote**, never by checking out the user's checkout.
 
    **Batch pre-approval:** when a batch starts, ask the user once whether its tasks may merge as
    soon as review is clean and CI is green. Record a yes under the ledger's `## Pending user
@@ -135,6 +139,8 @@ description: The supervisor's loop for one change once a worker reports ready fo
      and in the same pass prune: delete memories the report made stale or finished (shipped,
      merged, resolved) or showed wrong, status narratives (hashes, "pushed on" dates) and
      duplicates of `CLAUDE.md` files or repo docs, and merge memories that overlap.
+   - File the reports' follow-ups as `follow-up` issues (`linear-tracking`), once each, and
+     check the task's own issue is Done.
    - Append the task's line to `~/code/.supervisor/metrics.md` (format in `supervisor-state`),
      from the task file's reviews, `CI` lines and follow-ups.
    - Stop the worker if it's still running. Only now, with the row at `merged` and the learnings
@@ -153,7 +159,7 @@ so this is where seams between them show.
   that name runs the repo's full local checks plus the plan's seam tests on a detached worktree
   of that commit (`git -C <repo path> worktree add --detach
   ~/code/.supervisor/worktrees/<repo name>/main-<sha> <sha>`). Once its report lands, remove
-  the worktree and delete the row; a failure becomes a new task.
+  the worktree and delete the row; a failure becomes a new task, with its issue.
 - Each device-session task in the plan that is now due gets a row at stage `awaiting-user`:
   give the user its checklist and record their result in its task file before deleting the
   row and appending its metrics line. The user's own use of the app replaces a session only when they say so, and that's
@@ -168,4 +174,4 @@ From the project's lines in `metrics.md` (opening archived task files only for t
 write at most about 15 lines under `## Look-back` in the plan's overview (or its one file):
 rounds, findings and CI pushes per task, the unplanned follow-ups, what running found that
 reviews missed, and the process changes that suggests. Give the user those suggestions with
-the phase-end summary; they become tasks only when the user says so.
+the phase-end summary; they become issues in Todo only when the user says so.

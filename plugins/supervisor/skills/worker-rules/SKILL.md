@@ -56,6 +56,10 @@ apply only when your role makes them.
 - If you're blocked, the cause is unclear after a reasonable look, or a decision belongs to the
   user, stop and report it rather than guessing.
 - Never write to Claude memory: only the supervisor does. Put memory candidates in your report.
+- Don't write to Linear either unless your brief says so (then load `linear-tracking`, and
+  never edit an issue labelled `Duet`). Start every comment there with `Worker <your task's
+  issue>:`, e.g. `Worker ZOE-111:`, on any issue: an unsigned one counts as the user's approval.
+  Follow-ups go in your report; the supervisor files them.
 
 ## Git
 

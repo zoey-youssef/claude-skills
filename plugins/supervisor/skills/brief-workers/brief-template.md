@@ -9,7 +9,7 @@ its closing backtick, so `brief_check.py` (see `brief-workers`) can check the re
 
 ~~~markdown
 ## Brief
-- Task: <one line>. Model: <the definition's, or fable/sonnet and why>.
+- Task: <one line>. Issue: <ZOE-n>. Model: <the definition's, or fable/sonnet and why>.
 - Goal: <what and why in a few lines, with the user's decisions that bear on it and their dates>.
 - Done when: <the tests that must pass (command, and which exit code decides) and the docs to update>.
 - Repo: <absolute path>. Branch: <name> off origin/<default>. Worktree: ~/code/.supervisor/worktrees/<repo>/<branch> (new), or the existing one without `(new)`.
