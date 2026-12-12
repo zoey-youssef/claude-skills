@@ -47,7 +47,8 @@ delegates and owns memory; workers go deep on one task each and are discarded af
 - Windows GPU PC: `orchestrate/winpc` is the only way agents use the PC (status, availability
   flag, sync of an exact commit, runs that print only summary lines and copy logs back, detached
   runs, data copies), over SSH on the LAN; usage and config are in its header (`winpc --help`;
-  tests against a stub host: `test_winpc.sh`). `winpc-watcher.ps1` reports on the PC whether the
+  tests against a stub host: `test_winpc.sh`, and of the PC side: `test_winpc_watcher.ps1`, which
+  CI also runs on Windows). `winpc-watcher.ps1` reports on the PC whether the
   user is gaming (Steam, Epic, GOG, fullscreen, GPU use) and `install-winpc-watcher.ps1` sets it
   up as a logon task; winpc grants runs only while it reports idle.
 - Lean supervisor context: workers append their full reports (reviewers their findings) to the

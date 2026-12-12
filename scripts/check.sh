@@ -59,7 +59,7 @@ tool_test() {
     log="$(mktemp)"
     bash "$1" >"$log" 2>&1
     status=$?
-    if [ "$status" -eq 0 ]; then echo "ok:   $1 ($(tail -n 1 "$log"))"; else grep -v '^ok:' "$log"; fi
+    if [ "$status" -eq 0 ]; then echo "ok:   $1 ($(tail -n 1 "$log"))"; grep '^SKIPPED' "$log"; else grep -v '^ok:' "$log"; fi
     rm -f "$log"
     return "$status"
 }

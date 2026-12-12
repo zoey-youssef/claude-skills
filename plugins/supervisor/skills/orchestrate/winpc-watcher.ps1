@@ -64,11 +64,11 @@ failing detector).
 Check once, write the file, print it and exit (for manual checks).
 
 .PARAMETER SelfTest
-Run the pure-function tests (no system access) and exit 0 when all pass, 1 otherwise.
+Run the tests of the pure functions and the file writes (in a temp folder) and exit 0 when all pass, 1 otherwise.
 
 .NOTES
-Windows PowerShell 5.1 syntax (the version every Windows 10/11 has). There is no Pester suite
-since nothing on the Mac runs PowerShell; -SelfTest covers the pure logic, and this list covers
+Windows PowerShell 5.1 syntax (the version every Windows 10/11 has). -SelfTest covers the pure
+logic and the file writes (test_winpc_watcher.ps1 runs it, in CI on Windows too), and this list covers
 the detectors on the PC (run by the user in U7, or by P1):
 
   1. .\winpc-watcher.ps1 -SelfTest                     -> "all passed", exit code 0.
@@ -205,6 +205,28 @@ function Format-StatusText {
             $State, $oneLine, $Now.ToString('yyyy-MM-ddTHH:mm:sszzz', [Globalization.CultureInfo]::InvariantCulture), $Now.ToUnixTimeSeconds(), $Interval)
 }
 
+# ---------------------------------------------------------------- file writes (self-tested)
+
+function Write-FileAtomic([string]$Path, [string]$Text) {
+    # Readers see the old or the new text, never a part. Each file has one writer, so the temp name
+    # is fixed and a killed writer leaves at most one behind.
+    $tmp = $Path + '.tmp'
+    [IO.File]::WriteAllText($tmp, $Text, (New-Object System.Text.UTF8Encoding $false))
+    for ($try = 1; ; $try++) {
+        try {
+            # [NullString]::Value, not $null: PowerShell passes $null to a .NET string parameter as
+            # "", which Replace rejects as a backup path, so every write after the first would fail.
+            if (Test-Path $Path) { [IO.File]::Replace($tmp, $Path, [NullString]::Value) }
+            else { [IO.File]::Move($tmp, $Path) }
+            return
+        } catch {
+            # a reader (winpc's `type`) can hold the file open for a moment
+            if ($try -ge 5) { throw }
+            Start-Sleep -Milliseconds 200
+        }
+    }
+}
+
 # ---------------------------------------------------------------- self test
 
 function Invoke-SelfTest {
@@ -265,6 +287,18 @@ function Invoke-SelfTest {
     $now = New-Object DateTimeOffset 2026, 11, 1, 12, 30, 5, ([TimeSpan]::FromHours(-5))
     Check 'status text' (Format-StatusText 'busy' "a`r`nb" $now 15) "state=busy`nreason=a b`nupdated=2026-11-01T12:30:05-05:00`nepoch=1793554205`ninterval=15`n"
     Check 'status text empty reason' ((Format-StatusText 'idle' '' $now 15).Split("`n")[1]) 'reason=none'
+
+    $dir = Join-Path ([IO.Path]::GetTempPath()) ('winpc-selftest-' + [Guid]::NewGuid().ToString('N'))
+    [void](New-Item -ItemType Directory -Path $dir)
+    try {
+        $f = Join-Path $dir 'status.txt'
+        foreach ($text in 'one', 'two', 'three') {   # the first write moves, later ones replace
+            $got = ''
+            try { Write-FileAtomic $f $text; $got = [IO.File]::ReadAllText($f) } catch { $got = $_.Exception.Message }
+            Check "write $text" $got $text
+        }
+        Check 'write leaves no temp file' @(Get-ChildItem -Path $dir).Count 1
+    } finally { Remove-Item -Recurse -Force $dir }
 
     if ($script:fails -eq 0) { Write-Host 'all passed' } else { Write-Host "$($script:fails) failed" }
 }
@@ -394,16 +428,6 @@ function Get-CurrentVerdict {
     return Get-Verdict $results
 }
 
-function Write-StatusFile([string]$Text) {
-    # never recreate the folder: it would get the inherited ACL, so claude could create files in it
-    if (-not (Test-Path $StatusDir)) { throw "$StatusDir is missing; rerun install-winpc-watcher.ps1 (no status is written, so winpc treats the PC as unknown)" }
-    $dest = Join-Path $StatusDir 'status.txt'
-    $tmp = Join-Path $StatusDir ('status.' + $PID + '.tmp')
-    [IO.File]::WriteAllText($tmp, $Text, (New-Object System.Text.UTF8Encoding $false))
-    if (Test-Path $dest) { [IO.File]::Replace($tmp, $dest, $null) }
-    else { [IO.File]::Move($tmp, $dest) }
-}
-
 # ---------------------------------------------------------------- main
 
 if ($SelfTest) {
@@ -417,7 +441,9 @@ while ($true) {
     try {
         $v = Get-CurrentVerdict
         $text = Format-StatusText $v.State $v.Reason ([DateTimeOffset]::Now) $IntervalSeconds
-        Write-StatusFile $text
+        # never recreate the folder: it would get the inherited ACL, so claude could create files in it
+        if (-not (Test-Path $StatusDir)) { throw "$StatusDir is missing; rerun install-winpc-watcher.ps1 (no status is written, so winpc treats the PC as unknown)" }
+        Write-FileAtomic (Join-Path $StatusDir 'status.txt') $text
         if ($Once) { Write-Output $text; exit 0 }
     } catch {
         Write-Warning ('this round failed: ' + $_.Exception.Message)

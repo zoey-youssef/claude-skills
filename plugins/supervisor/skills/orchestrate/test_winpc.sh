@@ -3,6 +3,7 @@
 # locally (both envs share this machine; cmd.exe's `type`, `echo` and nvidia-smi are emulated),
 # with the PC's files in a scratch dir. Never contacts the real PC.
 # Usage: test_winpc.sh
+# Needs pwsh for the watcher's own tests (skipped with a warning without it, except in CI).
 # shellcheck disable=SC2015 # `cond && pass || fail`: pass always succeeds
 set -u
 
@@ -435,6 +436,16 @@ touch "$STUB_HOME/unreachable"
 expect "get unreachable" 68 "$winpc" get wsl datasets/scene "$scratch/back3"
 expect "put unreachable" 68 "$winpc" put wsl "$scratch/data/scene" datasets
 rm "$STUB_HOME/unreachable"
+
+# --- the PC-side watcher, where PowerShell is installed (CI's macOS image has it) ---
+if command -v pwsh > /dev/null 2>&1; then
+    expect "the watcher's own tests" 0 pwsh -NoProfile -File "$here/test_winpc_watcher.ps1"
+    has out "^all watcher tests passed$" "the watcher's tests ran to the end"
+elif [ -n "${CI:-}" ]; then
+    fail "pwsh isn't installed, so the watcher's tests can't run"
+else
+    echo "SKIPPED: pwsh isn't on PATH, so test_winpc_watcher.ps1 didn't run (CI runs it)"
+fi
 
 echo
 if [ "$failures" -eq 0 ]; then echo "all passed"; else echo "$failures failed"; fi
