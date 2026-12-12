@@ -119,11 +119,13 @@ ledger, git and the task files.
 
 ## Decisions
 
-A choice for the user is an issue with the `decision` label, assigned to the user, in Todo: the
+A choice for the user is an issue with the `decision` and `waiting-on-zoey` labels, assigned to the
+user, in Todo (not Backlog: the user filters on the label, and plan filing must not leave a decision
+without it): the
 question as title; context, options and the recommendation in the description, understandable
 without opening anything else. The user answers in a comment, or in chat. Then, before acting:
 write the answer in the task file, add its line to `decisions/<project>.md` with the issue id
-(`supervisor-state`), comment it on the issue if it came in chat, and set the issue to Done.
+(`supervisor-state`), comment it on the issue if it came in chat, remove `waiting-on-zoey` and set the issue to Done.
 
 ## Papers
 
