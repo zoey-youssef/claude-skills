@@ -8,7 +8,8 @@ description: How the supervisor runs research work in ~/code/research - paper in
 This skill adds research stages to the supervisor's change lifecycle; it doesn't replace it.
 Load `orchestrate` too, and the skills it indexes as each is needed: the ledger and task files
 (`supervisor-state`), resuming (`supervisor-resume`), briefs (`brief-workers`) and the review
-loop, push, CI and merge (`change-lifecycle`) work exactly as there. What differs is the agents (`reader`, `experimenter`), the review checklists,
+loop, push, CI and merge (`change-lifecycle`) work exactly as there, as does planning in Linear
+(`linear-tracking`). What differs is the agents (`reader`, `experimenter`), the review checklists,
 two user checkpoints, and budgets.
 
 The knowledge base (KB) and experiments live in the research repo, `~/code/research`
@@ -80,7 +81,9 @@ task file; each is a fresh `experimenter` spawn. Transitions:
 - spawning the propose run: `implementing` (agent `experimenter <id>`);
 - its report with `### Status: awaiting-approval`: `awaiting-approval`, commit = its head sha;
   run the plan review (§3) on the proposal, its findings going back to the experimenter as an
-  `addressing N` round on the propose run, then ask the user;
+  `addressing N` round on the propose run, then ask the user, in chat and as a
+  `waiting-on-zoey` comment on the experiment's issue (a budget with downloads over 1 GB is
+  approved as `linear-tracking`, "What a comment can authorize", says);
 - the user approves (as proposed or with changes): write `## User approval (<sha>)` and the run
   brief to the task file, then set `implementing` and spawn the run;
 - the user rejects the plan: write `## Brief (abandon)` with the reason, set `implementing` and
@@ -124,15 +127,20 @@ exploratory, go to `reproducing` instead unless a repro report's `inputs` and
 Who picks papers, the nomination rule and its caps (3 per task, 3 per chain, open access only),
 re-reads, PDF storage (a new intake's folder is `papers/<note id>/`; some older ones are named
 by arXiv id) and licensing are `docs/intake.md`, "Choosing papers", "Storing PDFs" and
-"Licensing". What the supervisor does:
-- **User-supplied** arXiv id, URL or local PDF: name it in a reader's brief.
+"Licensing". The queue is `to-read` issues in Linear's "Knowledge Base & Research Tooling"
+project (`linear-tracking`, "Papers", has the statuses; In Progress with a reader, Done once
+its notes merge). One issue may hold a group of related papers; if the user approves
+only some, the rest move to an issue of their own. What the supervisor does:
+- **User-supplied** arXiv id, URL or local PDF: file it in Todo (the user's pick) and name it in a
+  reader's brief.
 - **Search on request:** run the intake tool's search mode yourself (it lists candidates and
-  downloads nothing), show the user the list, and brief a reader with the ones they pick.
+  downloads nothing), file the candidates in Backlog, show the user the list, and brief a
+  reader with the ones they pick or move to Todo.
 - **Nominations** (`### Papers to pull` in a research worker's report, or a message mid-task):
-  check the KB (§6), then brief a reader without asking the user, within the caps; record each
-  pull's chain root in the reader's brief. Past the caps, or without an open-access copy, the
-  papers go to the user as a choice. The next summary to the user lists what was pulled and
-  why.
+  check the KB (§6), then file them in Backlog and brief a reader without asking the user, within
+  the caps; record each pull's chain root in the reader's brief. Past the caps, or without an
+  open-access copy, the papers go to the user as a choice (Backlog). The next summary to the
+  user lists what was pulled and why.
 - **Already in the KB** (§6): brief a re-read only if the user asks, and say in the brief to
   keep the existing claim ids.
 
@@ -410,8 +418,9 @@ steps are `docs/knowledge-base.md` "Primers" and `docs/kb-use.md` "Writing a que
 
 On top of `change-lifecycle` step 7:
 - the knowledge itself is in the KB, committed and reviewed; don't copy it into memory;
-- the reader's "papers worth reading next" go to the user as a choice (stage 1), not into a
-  queue of reads; a research worker's `### Papers to pull` are queued (§2);
+- the reader's "papers worth reading next" go to the user as a choice (stage 1), one Backlog
+  `to-read` issue per report, not into a queue of reads; a research worker's
+  `### Papers to pull` are queued (§2);
 - friction with the workflow (unclear docs, a tool that fell short, a checklist item that missed
   something) goes into the research repo's docs, or this plugin, on a follow-up branch; bump the
   plugin's patch version for changes here.
@@ -426,5 +435,5 @@ date. How to label, and where a finding goes, is the research repo's `docs/kb-re
 "Contradiction sweep". Its `contradicts` findings go to a fixer as `Related` lines, through
 review like any note change. Add a line to `~/code/.supervisor/metrics.md`: the sweep's date,
 pairs shown, contradictions and the yield (`contradicts` per 100 pairs). After a sweep with
-the fixed pairing that finds at most 1 `contradicts` per 100 pairs, ask the user on Open
-Decisions whether to drop or change the sweep; never drop it without her answer.
+the fixed pairing that finds at most 1 `contradicts` per 100 pairs, ask the user in a
+`decision` issue whether to drop or change the sweep; never drop it without her answer.
