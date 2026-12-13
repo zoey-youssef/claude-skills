@@ -52,7 +52,8 @@ jobs:
           BASE: ${{ steps.base.outputs.base }}
         run: scripts/check.sh --base "$BASE"
 
-  # The PC side of winpc runs in Windows PowerShell 5.1.
+  # The PC side of winpc runs in Windows PowerShell 5.1, as SYSTEM and elevated; the runner is both
+  # disposable and elevated, so the installer runs for real.
   windows:
     runs-on: windows-2025
     timeout-minutes: 20
@@ -60,9 +61,9 @@ jobs:
       - name: Keep LF line endings, as the user's download has
         run: git config --global core.autocrlf false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Watcher tests, Windows PowerShell 5.1
+      - name: Watcher tests and installer, Windows PowerShell 5.1
         shell: cmd
-        run: powershell -NoProfile -ExecutionPolicy Bypass -File plugins\supervisor\skills\orchestrate\test_winpc_watcher.ps1
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File plugins\supervisor\skills\orchestrate\test_winpc_watcher.ps1 -Install
       - name: Watcher tests, pwsh
         if: ${{ !cancelled() }}
         shell: cmd

@@ -1,12 +1,27 @@
 <#
 .SYNOPSIS
 winpc availability watcher: writes whether the user is using the PC (busy) or not (idle) to a
-status file that winpc reads before it grants a run.
+status file that winpc reads before it grants a run, whether or not anyone is signed in.
 
 .DESCRIPTION
-Runs in the user's own Windows account as a logon scheduled task (install-winpc-watcher.ps1
-registers it), unprivileged, with no account links or API keys. Every -IntervalSeconds it
-checks, and reports busy when any of these holds:
+Runs as two scheduled tasks, which install-winpc-watcher.ps1 registers:
+
+  -Role service  task "winpc watcher service", as SYSTEM from startup. The only writer of
+                 status.txt. While anyone is signed in to Windows it passes on the session
+                 watcher's report; with nobody signed in there is no game or fullscreen app to
+                 find, so it checks the graphics card alone. SYSTEM because the Windows GPU
+                 counters aren't readable by an ordinary account that isn't signed in.
+  -Role session  task "winpc watcher", unelevated in the user's own session, where the checks
+                 below work. It writes only its report, in the user's own %LOCALAPPDATA%\winpc,
+                 and can't write the status folder.
+
+So the two never both write the status, with no handover to get wrong at sign-in or sign-out.
+The service treats the report as data from an unprivileged process: it accepts only a fresh
+report (at most 3 x interval + 30 s old) with a known state. Anything else, a missing report or
+a failed session query is state=unknown. The script runs from %ProgramFiles%\winpc, which only
+administrators can change, since SYSTEM must not run a script the user's processes can edit.
+
+Every -IntervalSeconds the session watcher checks, and reports busy when any of these holds:
 
   steam       HKCU:\Software\Valve\Steam RunningAppID is nonzero (a Steam game is running).
   epic        a process runs from an Epic Games install folder (InstallLocation in
@@ -21,6 +36,10 @@ checks, and reports busy when any of these holds:
               for a GeForce card) nvidia-smi reports no per-process utilization, only memory,
               so it can't tell the user's game from the claude user's run.
 
+With nobody signed in, the service makes only the gpu check, and there every process counts
+except the claude user's and virtual machines' (WSL runs), so claude's runs don't preempt
+themselves. A process over the threshold whose owner can't be read is an error.
+
 A detector that fails (missing permissions, Add-Type blocked, counters unavailable) fails
 closed: unless another detector already says busy, the state is unknown, which winpc refuses
 like a stale file, and the reason names it ("error: <detector>: <message>") so `winpc status`
@@ -32,69 +51,95 @@ Known limitations:
     install folder or its GPU use.
   - The GPU counters' names are English; on a Windows set to another display language the
     gpu detector fails, and the state stays unknown until that's fixed.
-  - The watcher runs only while the user is logged in; after logout the file goes stale and
-    winpc refuses grants.
+  - Only the watched user's session is checked. With another account signed in too (switch user),
+    that account's games and GPU use aren't seen, and the state can be idle.
+    With only another account signed in, there is no report, so the state is unknown.
+  - A game shows up in status.txt up to about 5 s after the session watcher reports it.
   - Unknown (or stale) mid-run doesn't stop a run already going; only busy does.
 
 The status file (UTF-8 without BOM, written atomically, LF line endings) is what winpc parses:
 
   state=idle|busy|unknown
-  reason=<detectors that fired, "; "-separated, then errors; "none" when idle>
+  reason=<detectors that fired, "; "-separated, then errors; when idle "none", or "nobody signed
+         in, graphics card only">
   updated=<ISO 8601 local time with offset>
   epoch=<Unix seconds>
   interval=<IntervalSeconds>
 
-winpc treats a file older than 3 x interval + 30 s as stale (unknown), so stopping the watcher
-or logging out refuses grants rather than granting them.
+The report has the same format. winpc treats a status older than 3 x interval + 30 s as stale
+(unknown), so stopping the service refuses grants rather than granting them.
+
+.PARAMETER Role
+session or service, as above. Required except with -SelfTest.
+
+.PARAMETER ReportFile
+The session watcher's report: written by -Role session, read by -Role service.
 
 .PARAMETER StatusDir
-Folder for status.txt; the claude user needs read access (the installer sets it).
+-Role service only: the folder for status.txt; the claude user needs read access (the installer
+sets it).
+
+.PARAMETER ClaudeSid
+-Role service only: SID of the account winpc logs in as, whose GPU use doesn't count.
 
 .PARAMETER IntervalSeconds
-Seconds between checks.
+Seconds between checks. Give both roles the same value.
 
 .PARAMETER GpuBusyPercent
-GPU engine utilization (percent) at which one of this user's processes makes the PC busy.
+GPU engine utilization (percent) at which one process makes the PC busy.
 
 .PARAMETER GpuCounter
 The performance counter path the gpu detector samples (override only for the manual check of a
 failing detector).
 
 .PARAMETER Once
-Check once, write the file, print it and exit (for manual checks).
+Check once, print the result and exit without writing any file (for manual checks; safe while
+the tasks run).
 
 .PARAMETER SelfTest
-Run the tests of the pure functions and the file writes (in a temp folder) and exit 0 when all pass, 1 otherwise.
+Run the tests of the pure functions and the file writes (in a temp folder) and exit 0 when all
+pass, 1 otherwise.
 
 .NOTES
 Windows PowerShell 5.1 syntax (the version every Windows 10/11 has). -SelfTest covers the pure
-logic and the file writes (test_winpc_watcher.ps1 runs it, in CI on Windows too), and this list covers
-the detectors on the PC (run by the user in U7, or by P1):
+logic and the file writes. test_winpc_watcher.ps1 runs it, both roles and, on CI's Windows
+runner, the installer. This list covers the rest on the PC. S = powershell -ExecutionPolicy Bypass -File
+"C:\Program Files\winpc\winpc-watcher.ps1", in the user's own session:
 
-  1. .\winpc-watcher.ps1 -SelfTest                     -> "all passed", exit code 0.
-  2. Nothing open: .\winpc-watcher.ps1 -Once           -> state=idle, reason=none, with no
-                                                          "error:" in the reason. Do this first
-                                                          on the real PC: a detector that throws
-                                                          there (the watcher fails closed) would
-                                                          leave the PC permanently unknown.
-  3. Start a Steam game; -Once                         -> busy, reason has "steam: app <id>".
+  1. S -SelfTest                                       -> "all passed", exit code 0.
+  2. Nothing open: S -Role session -Once               -> state=idle, reason=none. An "error:"
+                                                          there would leave the PC permanently
+                                                          unknown while the user is signed in.
+  3. Start a Steam game; the same                      -> busy, reason has "steam: app <id>".
   4. Start an Epic game (and a GOG game if installed)  -> busy, "epic: <exe>" / "gog: <exe>".
-  5. Play a video fullscreen in a browser; -Once       -> busy, "fullscreen: <process>".
+  5. Play a video fullscreen in a browser              -> busy, "fullscreen: <process>".
   6. With a GPU-heavy app windowed (e.g. a benchmark)  -> busy, "gpu: <process> <n>%".
-  7. As the claude user, run a GPU test over winpc while idle -> stays idle (not "gpu").
-  8. After install: winpc status on the Mac            -> watcher idle, age under the interval.
-  9. Stop the scheduled task; wait 3 x interval + 30 s; winpc status -> stale, grants refused.
- 10. A failing detector: run -Once with -GpuCounter '\No Such(*)\Counter'
-                                                       -> state=unknown, reason has
-                                                          "error: gpu: ..."; with the task
-                                                          running so, winpc status -> unknown.
- 11. As the claude user (ssh in): create a file in the status folder, e.g.
-     cmd /c "echo x > C:\ProgramData\winpc\x.txt"   -> Access is denied; `type` of
+  7. While idle, keep the GPU above 50% as the claude user for a few minutes, once with
+     `winpc run native` and once with `winpc run wsl` -> stays idle (not "gpu"), no preemption.
+     Repeat both with nobody signed in. The wsl run matters most there: which account owns WSL's
+     GPU use is an assumption (Test-OwnerCounts). If it is wrong, the run preempts itself
+     ("gpu: vmmem...") or the state goes unknown.
+  8. After install: winpc status on the Mac, twice, a minute apart -> watcher idle, age under
+                                                          the interval both times.
+  9. Sign out; winpc status after 30 s, and again after 5 min -> idle, "nobody signed in".
+ 10. Restart and don't sign in; winpc status           -> the same. (If Windows signs the user
+                                                          in by itself and locks, "none".)
+ 11. Sign in, start a game; winpc status within 30 s   -> busy. Before the first report it may
+                                                          say unknown.
+ 12. End the "winpc watcher" task in Task Scheduler    -> running again within a minute. Disable
+                                                          it first: unknown after
+                                                          3 x interval + 30 s. Enable it again.
+ 13. S -Role session -Once -GpuCounter '\No Such(*)\Counter' -> unknown, "error: gpu: ...".
+ 14. As the claude user (ssh in): create a file in the status folder, e.g.
+     cmd /c "echo x > C:\ProgramData\winpc\x.txt"      -> Access is denied; `type` of
                                                           status.txt works.
 #>
 [CmdletBinding()]
 param(
-    [string]$StatusDir = 'C:\ProgramData\winpc',
+    [ValidateSet('session', 'service')][string]$Role,
+    [string]$ReportFile,
+    [string]$StatusDir,
+    [string]$ClaudeSid,
     [ValidateRange(2, 3600)][int]$IntervalSeconds = 15,
     [ValidateRange(1, 100)][int]$GpuBusyPercent = 50,
     [string]$GpuCounter = '\GPU Engine(*)\Utilization Percentage',
@@ -193,13 +238,109 @@ function Get-Verdict {
     $all = $reasons + $errors
     $reason = 'none'
     if ($all.Count -gt 0) { $reason = $all -join '; ' }
-    return New-Object psobject -Property @{ State = $state; Reason = $reason }
+    return New-Verdict $state $reason
+}
+
+function Test-ProcessAlive([int]$ProcId) {
+    # Only "no such process" is false; any other failure throws.
+    try { [Diagnostics.Process]::GetProcessById($ProcId).Dispose(); return $true }
+    catch [ArgumentException] { return $false }
+}
+
+function New-ProcessOwner {
+    # A process's Name, owner Sid ('' when not known) and Denied, from what WMI's GetOwnerSid gave:
+    # an object with ReturnValue and Sid, or nothing when the call itself failed. Denied (return
+    # value 2) is the normal answer for another account's process; anything else is a failure.
+    param([string]$Name, $Result)
+    $sid = ''; $denied = $false
+    if ($Result) {
+        if ($Result.ReturnValue -eq 0) { $sid = [string]$Result.Sid }
+        $denied = ($Result.ReturnValue -eq 2)
+    }
+    return New-Object psobject -Property @{ Name = $Name; Sid = $sid; Denied = $denied }
+}
+
+function Get-GpuResult {
+    # The gpu detector's result for the processes over the threshold. $Owner returns a pid's
+    # New-ProcessOwner, or nothing; $Alive whether the pid still runs. A process that can't be
+    # looked up is skipped only if it has exited: otherwise it is an error, so the state is unknown
+    # rather than idle. The others are still checked, since busy wins over an error.
+    param($Hogs, [string]$Role, [string]$UserSid, [string]$ClaudeSid, [scriptblock]$Owner, [scriptblock]$Alive)
+    $busy = @(); $errors = @()
+    foreach ($hog in $Hogs) {
+        try {
+            $p = & $Owner $hog.Pid
+            if ($p -and $p.Sid) {
+                if (Test-OwnerCounts $Role $p.Sid $UserSid $ClaudeSid) { $busy += ($p.Name + ' ' + $hog.Percent + '%') }
+                continue
+            }
+            # In the session, denied means another account. SYSTEM may read every owner.
+            if ($p -and $p.Denied -and $Role -eq 'session') { continue }
+            if (-not (& $Alive $hog.Pid)) { continue }
+            if ($p) { $errors += "can't read the owner of $($p.Name) ($($hog.Percent)%)" }
+            else { $errors += "can't look up process $($hog.Pid) ($($hog.Percent)%): is WMI working?" }
+        } catch { $errors += $_.Exception.Message }
+    }
+    return New-DetectorResult 'gpu' ($busy.Count -gt 0) ($busy -join ',') ($errors -join ', ')
+}
+
+function New-Verdict([string]$State, [string]$Reason) {
+    return New-Object psobject -Property @{ State = $State; Reason = $Reason }
+}
+
+function Test-OwnerCounts {
+    # Whether a GPU-heavy process owned by $Sid makes the PC busy. In the user's session only the
+    # user's own do; with nobody signed in, all but the claude user's and virtual machines'
+    # (S-1-5-83-*, assumed to own WSL's GPU use: manual check 7).
+    param([string]$Role, [string]$Sid, [string]$UserSid, [string]$ClaudeSid)
+    if ($Role -eq 'session') { return ($Sid -eq $UserSid) }
+    return ($Sid -ne $ClaudeSid -and -not $Sid.StartsWith('S-1-5-83-'))
+}
+
+function Get-ReportVerdict {
+    # The verdict in the session watcher's report, or unknown unless it is valid and fresh.
+    # $Interval is the service's own: the report can't choose how long it stays fresh.
+    param([string]$Text, [long]$NowEpoch, [int]$Interval)
+    $f = @{}
+    foreach ($line in $Text.Split("`n")) {
+        $i = $line.IndexOf('=')
+        if ($i -gt 0) { $f[$line.Substring(0, $i)] = $line.Substring($i + 1).Trim() }
+    }
+    if (@('idle', 'busy', 'unknown') -cnotcontains $f['state'] -or "$($f['epoch'])" -notmatch '^[0-9]{1,12}$') {
+        return New-Verdict 'unknown' 'error: report: not a valid report from the signed-in watcher'
+    }
+    $age = $NowEpoch - [long]$f['epoch']
+    $limit = 3 * $Interval + 30
+    if ($age -gt $limit -or $age -lt -$limit) {
+        return New-Verdict 'unknown' "error: report: the signed-in watcher's report is ${age}s old (limit ${limit}s): is the task 'winpc watcher' running?"
+    }
+    return New-Verdict $f['state'] "$($f['reason'])"
+}
+
+function Get-ServiceVerdict {
+    # What the service writes. $SignedIn returns whether anyone is signed in, $Report the session
+    # watcher's report and $Gpu a detector result; one that throws makes the state unknown.
+    param([scriptblock]$SignedIn, [scriptblock]$Report, [scriptblock]$Gpu, [long]$NowEpoch, [int]$Interval)
+    $what = 'sessions'
+    try {
+        if (& $SignedIn) {
+            $what = 'report'
+            $v = Get-ReportVerdict (& $Report) $NowEpoch $Interval
+        } else {
+            $what = 'gpu'
+            $v = Get-Verdict @(& $Gpu)
+            if ($v.State -eq 'idle') { $v.Reason = 'nobody signed in, graphics card only' }
+        }
+        return $v
+    } catch {
+        return New-Verdict 'unknown' ('error: ' + $what + ': ' + $_.Exception.Message)
+    }
 }
 
 function Format-StatusText {
     # The status file's content; $Now is a DateTimeOffset.
     param([string]$State, [string]$Reason, [DateTimeOffset]$Now, [int]$Interval)
-    $oneLine = ($Reason -replace '[\r\n]+', ' ').Trim()
+    $oneLine = ($Reason -replace '[\x00-\x1f\x7f]+', ' ').Trim()
     if (-not $oneLine) { $oneLine = 'none' }
     return ("state={0}`nreason={1}`nupdated={2}`nepoch={3}`ninterval={4}`n" -f
             $State, $oneLine, $Now.ToString('yyyy-MM-ddTHH:mm:sszzz', [Globalization.CultureInfo]::InvariantCulture), $Now.ToUnixTimeSeconds(), $Interval)
@@ -225,6 +366,13 @@ function Write-FileAtomic([string]$Path, [string]$Text) {
             Start-Sleep -Milliseconds 200
         }
     }
+}
+
+function Lock-Writer([string]$Path) {
+    # Holds $Path.lock open for as long as the process lives, so each file has one writer even if
+    # the script is also started by hand. Windows drops it when the process dies.
+    try { return [IO.File]::Open($Path + '.lock', 'OpenOrCreate', 'ReadWrite', 'None') }
+    catch { throw "can't lock $Path, another watcher is probably writing it: $($_.Exception.Message)" }
 }
 
 # ---------------------------------------------------------------- self test
@@ -288,6 +436,83 @@ function Invoke-SelfTest {
     Check 'status text' (Format-StatusText 'busy' "a`r`nb" $now 15) "state=busy`nreason=a b`nupdated=2026-11-01T12:30:05-05:00`nepoch=1793554205`ninterval=15`n"
     Check 'status text empty reason' ((Format-StatusText 'idle' '' $now 15).Split("`n")[1]) 'reason=none'
 
+    Check 'owner session: own' (Test-OwnerCounts 'session' 'S-1-5-21-1-1001' 'S-1-5-21-1-1001' '') $true
+    Check 'owner session: other' (Test-OwnerCounts 'session' 'S-1-5-21-1-1002' 'S-1-5-21-1-1001' '') $false
+    Check 'owner service: claude' (Test-OwnerCounts 'service' 'S-1-5-21-1-1002' 'S-1-5-18' 'S-1-5-21-1-1002') $false
+    Check 'owner service: WSL' (Test-OwnerCounts 'service' 'S-1-5-83-1-2' 'S-1-5-18' 'S-1-5-21-1-1002') $false
+    Check 'owner service: user' (Test-OwnerCounts 'service' 'S-1-5-21-1-1001' 'S-1-5-18' 'S-1-5-21-1-1002') $true
+    Check 'owner service: system' (Test-OwnerCounts 'service' 'S-1-5-18' 'S-1-5-18' 'S-1-5-21-1-1002') $true
+
+    $hog = @(New-Object psobject -Property @{ Pid = 7; Percent = 90 })
+    $runs = { $true }; $exited = { $false }
+    $none = { }
+    $answer = { param([int]$Code, [string]$Sid) New-Object psobject -Property @{ ReturnValue = $Code; Sid = $Sid } }
+    $by = { param([string]$Sid) New-ProcessOwner 'x.exe' (& $answer 0 $Sid) }
+    $gpu = {
+        param([string]$AsRole, [scriptblock]$OwnerOf, [scriptblock]$IsAlive)
+        $d = Invoke-Detector 'gpu' { Get-GpuResult $hog $AsRole 'S-1-5-21-1-1001' 'S-1-5-21-1-1002' $OwnerOf $IsAlive }
+        "$($d.Busy)|$($d.Reason)|$($d.ErrorText)"
+    }
+    foreach ($as in 'service', 'session') {
+        Check "gpu ${as}: failed process lookup is an error" (& $gpu $as $none $runs) "False||can't look up process 7 (90%): is WMI working?"
+        Check "gpu ${as}: exited process is skipped" (& $gpu $as $none $exited) 'False||'
+        Check "gpu ${as}: failed liveness check is an error" (& $gpu $as $none { throw 'denied' }) 'False||denied'
+        Check "gpu ${as}: the user's process is busy" (& $gpu $as { & $by 'S-1-5-21-1-1001' } $runs) 'True|x.exe 90%|'
+        Check "gpu ${as}: claude's process isn't" (& $gpu $as { & $by 'S-1-5-21-1-1002' } $runs) 'False||'
+    }
+    $denied = { New-ProcessOwner 'x.exe' (& $answer 2 '') }
+    Check 'gpu service: denied owner is an error' (& $gpu 'service' $denied $runs) "False||can't read the owner of x.exe (90%)"
+    Check 'gpu session: denied owner is another account' (& $gpu 'session' $denied $runs) 'False||'
+    foreach ($as in 'service', 'session') {
+        Check "gpu ${as}: failed owner call is an error" (& $gpu $as { New-ProcessOwner 'x.exe' $null } $runs) "False||can't read the owner of x.exe (90%)"
+        Check "gpu ${as}: other owner failure is an error" (& $gpu $as { New-ProcessOwner 'x.exe' (& $answer 8 '') } $runs) "False||can't read the owner of x.exe (90%)"
+    }
+    # Busy wins over another process's failed lookup, whichever comes first
+    $game = New-Object psobject -Property @{ Pid = 1; Percent = 95 }
+    $lost = New-Object psobject -Property @{ Pid = 2; Percent = 60 }
+    $byPid = { param($id) if ($id -eq 1) { & $by 'S-1-5-21-1-1001' } }
+    foreach ($both in @($game, $lost), @($lost, $game)) {
+        foreach ($as in 'service', 'session') {
+            $v = Get-Verdict @(Get-GpuResult $both $as 'S-1-5-21-1-1001' 'S-1-5-21-1-1002' $byPid $runs)
+            Check "gpu ${as}: busy survives a failed lookup ($($both[0].Pid) first)" "$($v.State)|$($v.Reason)" "busy|gpu: x.exe 95%; error: gpu: can't look up process 2 (60%): is WMI working?"
+        }
+    }
+    $v = Get-ServiceVerdict { $false } { throw 'must not be called' } {
+        Get-GpuResult $hog 'service' 'S-1-5-18' 'S-1-5-21-1-1002' $none $runs } 1000 15
+    Check 'signed out: failed process lookup is unknown' $v.State 'unknown'
+    Check 'alive: this process' (Test-ProcessAlive $PID) $true
+    Check 'alive: no such process' (Test-ProcessAlive ([int]::MaxValue)) $false
+
+    # The service, at epoch 1000 with interval 15 (reports are fresh for 75 s)
+    $rep = { param([string]$state, [int]$epoch) "state=$state`nreason=r`nupdated=x`nepoch=$epoch`ninterval=3600`n" }
+    $show = { param($v) "$($v.State)|$($v.Reason)" }
+    $no = { $false }; $yes = { $true }
+    $never = { throw 'must not be called' }
+    $gpuIdle = { New-DetectorResult 'gpu' }
+    $v = Get-ServiceVerdict $no $never $gpuIdle 1000 15
+    Check 'signed out: idle without a report' (& $show $v) 'idle|nobody signed in, graphics card only'
+    $v = Get-ServiceVerdict $no $never { New-DetectorResult 'gpu' $true 'x.exe 80%' } 1000 15
+    Check 'signed out: gpu busy' (& $show $v) 'busy|gpu: x.exe 80%'
+    $v = Get-ServiceVerdict $no $never { throw 'no samples' } 1000 15
+    Check 'signed out: failed gpu check is unknown' (& $show $v) 'unknown|error: gpu: no samples'
+    $v = Get-ServiceVerdict { throw 'denied' } $never $never 1000 15
+    Check 'failed session query is unknown' (& $show $v) 'unknown|error: sessions: denied'
+    foreach ($state in 'idle', 'busy', 'unknown') {
+        $v = Get-ServiceVerdict $yes { & $rep $state 990 } $never 1000 15
+        Check "signed in: passes on $state" (& $show $v) "$state|r"
+    }
+    $v = Get-ServiceVerdict $yes { throw 'no file' } $never 1000 15
+    Check 'signed in: missing report is unknown, never gpu only' (& $show $v) 'unknown|error: report: no file'
+    $v = Get-ServiceVerdict $yes { & $rep 'idle' 925 } $never 1000 15
+    Check 'signed in: report at the age limit' $v.State 'idle'
+    $v = Get-ServiceVerdict $yes { & $rep 'idle' 924 } $never 1000 15
+    Check 'signed in: stale report is unknown, whatever interval it claims' $v.State 'unknown'
+    $v = Get-ServiceVerdict $yes { & $rep 'idle' 1076 } $never 1000 15
+    Check 'signed in: report from the future is unknown' $v.State 'unknown'
+    foreach ($bad in '', 'junk', "state=IDLE`nepoch=1000", "state=idle`nepoch=", "state=idle`nepoch=-5") {
+        Check "bad report '$($bad -replace "`n", ' ')' is unknown" (Get-ReportVerdict $bad 1000 15).State 'unknown'
+    }
+
     $dir = Join-Path ([IO.Path]::GetTempPath()) ('winpc-selftest-' + [Guid]::NewGuid().ToString('N'))
     [void](New-Item -ItemType Directory -Path $dir)
     try {
@@ -298,6 +523,11 @@ function Invoke-SelfTest {
             Check "write $text" $got $text
         }
         Check 'write leaves no temp file' @(Get-ChildItem -Path $dir).Count 1
+        $lock = Lock-Writer $f
+        $second = 'allowed'
+        try { (Lock-Writer $f).Dispose() } catch { $second = 'refused' }
+        Check 'second writer' $second 'refused'
+        $lock.Dispose()
     } finally { Remove-Item -Recurse -Force $dir }
 
     if ($script:fails -eq 0) { Write-Host 'all passed' } else { Write-Host "$($script:fails) failed" }
@@ -389,25 +619,22 @@ function Test-Fullscreen {
     return New-DetectorResult 'fullscreen' $true $name
 }
 
+function Get-ProcessOwner([int]$ProcId) {
+    # The process's New-ProcessOwner, or nothing when WMI gives no such process, which is also what
+    # a failing WMI gives.
+    $cim = Get-CimInstance -ClassName Win32_Process -Filter ('ProcessId = ' + $ProcId) -ErrorAction SilentlyContinue
+    if (-not $cim) { return }
+    return New-ProcessOwner $cim.Name (Invoke-CimMethod -InputObject $cim -MethodName GetOwnerSid -ErrorAction SilentlyContinue)
+}
+
 function Test-Gpu([int]$Threshold) {
     # Samples of processes that exit mid-sample raise non-terminating errors; only no data at
     # all (counters missing, e.g. a non-English counter name) is a failure.
     $set = Get-Counter -Counter $GpuCounter -ErrorAction SilentlyContinue
     if (-not $set) { throw "no samples from $GpuCounter" }
-    $samples = $set.CounterSamples
-    $hogs = Get-GpuHogs $samples $Threshold
-    $mine = @()
-    foreach ($hog in $hogs) {
-        # Only this user's processes count: the claude user's runs and system processes don't.
-        $cim = Get-CimInstance -ClassName Win32_Process -Filter ('ProcessId = ' + $hog.Pid) -ErrorAction SilentlyContinue
-        if (-not $cim) { continue }
-        $owner = Invoke-CimMethod -InputObject $cim -MethodName GetOwner -ErrorAction SilentlyContinue
-        if (-not $owner -or $owner.ReturnValue -ne 0) { continue }
-        if ($owner.User -ne $env:USERNAME -or $owner.Domain -ne $env:USERDOMAIN) { continue }
-        $mine += ($cim.Name + ' ' + $hog.Percent + '%')
-    }
-    if ($mine.Count -gt 0) { return New-DetectorResult 'gpu' $true ($mine -join ',') }
-    return New-DetectorResult 'gpu'
+    $userSid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+    return Get-GpuResult (Get-GpuHogs $set.CounterSamples $Threshold) $Role $userSid $ClaudeSid `
+        { param($id) Get-ProcessOwner $id } { param($id) Test-ProcessAlive $id }
 }
 
 function Invoke-Detector([string]$Name, [scriptblock]$Block) {
@@ -415,7 +642,55 @@ function Invoke-Detector([string]$Name, [scriptblock]$Block) {
     catch { return New-DetectorResult $Name $false '' (($_.Exception.Message -replace '[\r\n]+', ' ').Trim()) }
 }
 
+$script:wtsLoaded = $false
+function Test-AnyoneSignedIn {
+    # True when any Windows session, active, locked or disconnected, belongs to a user. The
+    # sign-in screen's session has no user name, and ssh and service logons have no session.
+    if (-not $script:wtsLoaded) {
+        Add-Type -Namespace WinpcWatcher -Name Wts -MemberDefinition @'
+[StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] public struct SESSION_INFO { public int Id; public IntPtr Name; public int State; }
+[DllImport("wtsapi32.dll", EntryPoint = "WTSEnumerateSessionsW", SetLastError = true)] public static extern bool Enumerate(IntPtr server, int reserved, int version, out IntPtr sessions, out int count);
+[DllImport("wtsapi32.dll", EntryPoint = "WTSQuerySessionInformationW", SetLastError = true)] public static extern bool Query(IntPtr server, int id, int infoClass, out IntPtr buffer, out int bytes);
+[DllImport("wtsapi32.dll", EntryPoint = "WTSFreeMemory")] public static extern void Free(IntPtr memory);
+public static bool AnyUser() {
+    IntPtr sessions; int count;
+    if (!Enumerate(IntPtr.Zero, 0, 1, out sessions, out count)) throw new System.ComponentModel.Win32Exception();
+    try {
+        for (int i = 0; i < count; i++) {
+            SESSION_INFO s = (SESSION_INFO)Marshal.PtrToStructure(new IntPtr(sessions.ToInt64() + (long)i * Marshal.SizeOf(typeof(SESSION_INFO))), typeof(SESSION_INFO));
+            if (s.State == 6) continue;   // WTSListen: a remote desktop listener, never a user's session
+            IntPtr name; int bytes;
+            if (!Query(IntPtr.Zero, s.Id, 5, out name, out bytes)) throw new System.ComponentModel.Win32Exception();   // 5 = WTSUserName
+            try { if (!string.IsNullOrEmpty(Marshal.PtrToStringUni(name))) return true; } finally { Free(name); }
+        }
+        return false;
+    } finally { Free(sessions); }
+}
+'@
+        $script:wtsLoaded = $true
+    }
+    return [WinpcWatcher.Wts]::AnyUser()
+}
+
+function Read-Report([string]$Path) {
+    # Shares everything, so the session watcher can replace the file meanwhile. Reads at most
+    # 4 KB: the file belongs to an unprivileged process, which could also make it a link. That gains
+    # nothing: what it points to must parse as a report, and a pipe only blocks the service, whose
+    # status then goes stale and refuses grants.
+    $stream = New-Object IO.FileStream $Path, ([IO.FileMode]::Open), ([IO.FileAccess]::Read), ([IO.FileShare]'ReadWrite, Delete')
+    try {
+        $buffer = New-Object byte[] 4096
+        $n = $stream.Read($buffer, 0, $buffer.Length)
+        return [Text.Encoding]::UTF8.GetString($buffer, 0, $n)
+    } finally { $stream.Dispose() }
+}
+
 function Get-CurrentVerdict {
+    if ($Role -eq 'service') {
+        return Get-ServiceVerdict { Test-AnyoneSignedIn } { Read-Report $ReportFile } { Test-Gpu $GpuBusyPercent } `
+            ([DateTimeOffset]::Now.ToUnixTimeSeconds()) $IntervalSeconds
+    }
+
     $procs = @()
     $procError = ''
     try { $procs = Get-UserProcesses } catch { $procError = $_.Exception.Message }
@@ -435,19 +710,41 @@ if ($SelfTest) {
     if ($script:fails -eq 0) { exit 0 } else { exit 1 }
 }
 
-# The loop never dies on an error (Task Scheduler's restart doesn't fire on a script error); a
-# round that can't write the file leaves it to go stale, which winpc refuses.
+if (-not $Role) { throw '-Role session or -Role service is required' }
+if (-not $ReportFile -and -not ($Once -and $Role -eq 'session')) { throw '-ReportFile is required' }
+if ($Role -eq 'service') {
+    if (-not $ClaudeSid) { throw '-Role service needs -ClaudeSid' }
+    if (-not $StatusDir -and -not $Once) { throw '-Role service needs -StatusDir' }
+} elseif ($StatusDir) { throw '-StatusDir is for -Role service: the session watcher never writes the status' }
+
+if ($Once) {
+    $v = Get-CurrentVerdict
+    Write-Output (Format-StatusText $v.State $v.Reason ([DateTimeOffset]::Now) $IntervalSeconds)
+    exit 0
+}
+
+if ($Role -eq 'service') {
+    # never recreate the folder: it would get the inherited ACL, so claude could create files in it
+    if (-not (Test-Path $StatusDir)) { throw "$StatusDir is missing; rerun install-winpc-watcher.ps1 (no status is written, so winpc treats the PC as unknown)" }
+    $output = Join-Path $StatusDir 'status.txt'
+    # A round is cheap (read the report, or sample the counters), so pass a change on quickly.
+    $sleep = [math]::Min(5, $IntervalSeconds)
+} else {
+    $output = $ReportFile
+    $dir = Split-Path -Parent $ReportFile
+    if (-not (Test-Path $dir)) { [void](New-Item -ItemType Directory -Path $dir) }
+    $sleep = $IntervalSeconds
+}
+$writerLock = Lock-Writer $output
+
+# The loop never dies on an error; a round that can't write the file leaves it to go stale, which
+# the service and winpc refuse. If the process dies, its task's one-minute trigger restarts it.
 while ($true) {
     try {
         $v = Get-CurrentVerdict
-        $text = Format-StatusText $v.State $v.Reason ([DateTimeOffset]::Now) $IntervalSeconds
-        # never recreate the folder: it would get the inherited ACL, so claude could create files in it
-        if (-not (Test-Path $StatusDir)) { throw "$StatusDir is missing; rerun install-winpc-watcher.ps1 (no status is written, so winpc treats the PC as unknown)" }
-        Write-FileAtomic (Join-Path $StatusDir 'status.txt') $text
-        if ($Once) { Write-Output $text; exit 0 }
+        Write-FileAtomic $output (Format-StatusText $v.State $v.Reason ([DateTimeOffset]::Now) $IntervalSeconds)
     } catch {
         Write-Warning ('this round failed: ' + $_.Exception.Message)
-        if ($Once) { exit 1 }
     }
-    Start-Sleep -Seconds $IntervalSeconds
+    Start-Sleep -Seconds $sleep
 }

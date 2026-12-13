@@ -41,7 +41,8 @@
 # Grants: run and start refuse (exit 69) unless the avail flag is on and the watcher's status
 # file says idle and is fresh (updated within 3 intervals + 30 s; a stale or missing file counts
 # as unknown, not idle, and so does state=unknown, which the watcher writes when one of its
-# checks fails). While a command runs, the PC side kills it when the watcher reports busy (a
+# checks fails). The status covers a PC nobody is signed in to: there only the graphics card is
+# checked. While a command runs, the PC side kills it when the watcher reports busy (a
 # game started) and run exits 69 ("preempted"): requeue it.
 #
 # Known limitations:
@@ -220,7 +221,7 @@ watcher_verdict() {
     if [ "$age" -lt -120 ]; then
         watcher=unknown watcher_note="status file is ${age#-}s in the future (clock skew?)"
     elif [ "$age" -gt "$limit" ]; then
-        watcher=stale watcher_note="last update ${age}s ago (limit ${limit}s): is the user logged in?"
+        watcher=stale watcher_note="last update ${age}s ago (limit ${limit}s): is the PC's task 'winpc watcher service' running?"
     else
         case $w_state in
             idle | busy) watcher=$w_state ;;

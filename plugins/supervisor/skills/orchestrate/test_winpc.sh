@@ -437,10 +437,32 @@ expect "get unreachable" 68 "$winpc" get wsl datasets/scene "$scratch/back3"
 expect "put unreachable" 68 "$winpc" put wsl "$scratch/data/scene" datasets
 rm "$STUB_HOME/unreachable"
 
+printf 'state=idle\nreason=nobody signed in, graphics card only\nupdated=x\nepoch=%s\ninterval=15\n' "$(date +%s)" > "$pc/status.txt"
+expect "winpc grants while nobody is signed in" 0 "$winpc" status
+has out "^watcher: idle \(nobody signed in, graphics card only, " "status says nobody is signed in"
+watcher idle 100 15
+expect "a stale status refuses" 69 "$winpc" status
+has out "winpc watcher service" "stale names the task to check"
+# the installer hands the status folder to the SYSTEM task only (checkable without PowerShell)
+installer="$here/install-winpc-watcher.ps1"
+[ "$(grep -c -- '-StatusDir `"' "$installer")" -eq 1 ] && grep -q -- '-Role service -StatusDir `"' "$installer" \
+    && pass "only the service task gets the status folder" || fail "the installer gives -StatusDir to another task"
+
 # --- the PC-side watcher, where PowerShell is installed (CI's macOS image has it) ---
 if command -v pwsh > /dev/null 2>&1; then
     expect "the watcher's own tests" 0 pwsh -NoProfile -File "$here/test_winpc_watcher.ps1"
     has out "^all watcher tests passed$" "the watcher's tests ran to the end"
+    # Off Windows the service's session query fails, so it must say unknown, and winpc must refuse.
+    rm -f "$pc/status.txt"
+    pwsh -NoProfile -File "$here/winpc-watcher.ps1" -Role service -StatusDir "$pc" \
+        -ReportFile "$scratch/report.txt" -ClaudeSid S-1-5-21-1 > /dev/null 2>&1 &
+    service_pid=$!
+    i=0
+    until [ -f "$pc/status.txt" ] || [ $i -ge 600 ]; do sleep 0.1; i=$((i + 1)); done
+    expect "winpc refuses a failed session query" 69 "$winpc" status
+    has out "^watcher: unknown \(error: sessions: " "winpc shows why"
+    kill "$service_pid"
+    wait "$service_pid" 2> /dev/null
 elif [ -n "${CI:-}" ]; then
     fail "pwsh isn't installed, so the watcher's tests can't run"
 else

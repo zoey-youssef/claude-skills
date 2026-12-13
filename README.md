@@ -49,8 +49,10 @@ delegates and owns memory; workers go deep on one task each and are discarded af
   runs, data copies), over SSH on the LAN; usage and config are in its header (`winpc --help`;
   tests against a stub host: `test_winpc.sh`, and of the PC side: `test_winpc_watcher.ps1`, which
   CI also runs on Windows). `winpc-watcher.ps1` reports on the PC whether the
-  user is gaming (Steam, Epic, GOG, fullscreen, GPU use) and `install-winpc-watcher.ps1` sets it
-  up as a logon task; winpc grants runs only while it reports idle.
+  user is gaming (Steam, Epic, GOG, fullscreen, GPU use; with nobody signed in, GPU use alone), and
+  `install-winpc-watcher.ps1`, run as administrator, sets it up as two tasks: one in the user's
+  session that reports, and a SYSTEM one that alone writes the status. winpc grants runs only
+  while the status is idle.
 - Lean supervisor context: workers append their full reports (reviewers their findings) to the
   task file and hand back about 10 lines; findings reach the implementer by pointer, and each
   review round gets a fresh reviewer on the range-diff.
