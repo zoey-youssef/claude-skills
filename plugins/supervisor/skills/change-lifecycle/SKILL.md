@@ -77,7 +77,11 @@ The task's Linear issue follows along at the few transitions `linear-tracking` l
    updated" items, tell the implementer to commit them on the branch (it knows the docs; you
    don't read them), and send that through review and CI too. Then **ask the user for
    permission to merge** (`awaiting-merge`), in chat and as a `waiting-on-zoey` comment on the
-   issue: give a short summary and the potentially controversial decisions from the reports.
+   issue: give a short summary and the potentially controversial decisions from the reports,
+   and link the GitHub diff of every branch in the stack, pinned to the shas that passed
+   review and CI (`https://github.com/<owner>/<repo>/compare/<base sha>...<head sha>`, the
+   base being the merge-base with the default branch; forks and companion repos too). The
+   user asked for this on 2026-12-14.
    Once they agree (`approved`, then `merging`; `linear-tracking`, "What a comment can
    authorize", says whether a Linear comment counts), merge **on the remote**, never by checking out the user's checkout.
 
