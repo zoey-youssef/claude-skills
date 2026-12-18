@@ -93,7 +93,7 @@ the review is clean.
   them in the background and wait with `Monitor` until they exit. Never report before they
   finish.
 - **GPU slot:** before a GPU run on the Mac (MoltenVK tests, Dawn on Metal, Firefox pages) or a
-  push to a repo whose pre-push hook runs GPU tests (zgal, ppu), claim the slot:
+  push to a repo whose pre-push hook runs GPU tests (zgal, ppu, game-transformer-harness from the Mac), claim the slot:
   `gpuslot(){ python3 ~/.claude/skills/orchestrate/ledger.py gpu --machine mac "$@"; }` (a shell
   function, since zsh doesn't word-split a variable; the Mac's slot, since TheaterPC's is
   granted by the supervisor in your brief), then `gpuslot claim <task id> || exit` (exit 2 means
