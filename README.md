@@ -26,20 +26,23 @@ delegates and owns memory; workers go deep on one task each and are discarded af
     `orchestrate/brief_check.py` to check the paths a brief names exist), task files, handbacks;
   - `linear-tracking`: Linear as the source of truth for what work exists, its task graph,
     status and the user's decisions; whose issues are whose, what each transition saves, and
-    acting on the poller's Linear events;
+    acting on the watch job's Linear events;
   - `supervisor-state`: the ledger and `ledger.py`, task files, plans, decisions;
   - `supervisor-resume`: reconciling the ledger with git and CI after a restart;
-  - `watches`: waiting on CI, files or schedules through `watch.py` and the poller;
+  - `watches`: waiting on CI, files or schedules through `watch.py` and its launchd job;
   - `change-lifecycle`: implement on a working branch, adversarial review loop, push, green
     CI, ask to merge, absorb learnings, archive the task file with a metrics line, check the
     default branch after a batch merges, look back at a project's end.
 - Agents: `planner`, `implementer` and `reviewer` (Opus), `test-runner` and `fixer` (Sonnet),
-  `helper` (Haiku, non-technical tasks), and `poller` (Haiku, the one long-lived waiter that runs
-  every `watch.py` watch: CI, shell conditions, schedules). Implementers work in their own
+  `helper` (Haiku, non-technical tasks), and `deliverer` (Haiku, a short session the watch job
+  starts to message its events). `orchestrate/watch.py tick`, run every 3 minutes by a
+  LaunchAgent (`install_watch_job.sh`), checks every watch (CI, shell conditions, schedules,
+  Linear) and wakes the supervisor after a usage limit, without spending tokens until there is
+  something to deliver. Implementers work in their own
   worktrees under `~/code/.supervisor/worktrees/<repo>/<branch>`.
 - `worker-rules` skill: the rules all workers share (worktrees, checkpoints, git, the GPU slot,
   TheaterPC, the review loop, the handback), written once and loaded first by every agent but the
-  poller (a first-step line: `skills:` doesn't preload `claude --agent` sessions), so each agent file holds only its role's rules.
+  deliverer (a first-step line: `skills:` doesn't preload `claude --agent` sessions), so each agent file holds only its role's rules.
 - Resumable: what's running now (`ledger.md`, per-task files with checkpoints and reports,
   worktrees) lives in `~/code/.supervisor/`, so a restarted supervisor reconciles it with git and
   CI and re-spawns workers from their checkpoints. `orchestrate/ledger.py` edits ledger rows by

@@ -122,7 +122,7 @@ the review is clean.
 - Never poll or sleep while waiting on something outside your own commands (CI, another
   worker's build, a file): add a watch with `python3 ~/.claude/skills/orchestrate/watch.py add`
   (reference: `~/.claude/skills/watches/SKILL.md`; e.g. `add <task id>-ci ci <owner/repo> <sha>`) and wait with
-  `watch.py await <id>` in a background shell. The supervisor's poller does the polling.
+  `watch.py await <id>` in a background shell. The supervisor's watch job does the polling.
 
 ## Report and handback
 

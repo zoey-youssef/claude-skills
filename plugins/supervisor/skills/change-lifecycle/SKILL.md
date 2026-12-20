@@ -58,7 +58,7 @@ The task's Linear issue follows along at the few transitions `linear-tracking` l
    Each CI result goes into the task file as a `CI` line (format in
    `~/.claude/skills/worker-rules/SKILL.md`, "Report and handback"), whoever learns it first.
    Register a CI watch for that commit (`watch.py add <id>-ci --note "<what>" ci <owner/repo>
-   <sha>`, `watches`) and record its id in the ledger's `ci` column; the poller messages you when every
+   <sha>`, `watches`) and record its id in the ledger's `ci` column; the watch job messages you when every
    run on the commit has finished, with each run's conclusion and the jobs that weren't green. An
    `unknown` outcome (gh kept failing, usually the secondary rate limit) isn't red: check
    `gh run view` before calling it a failure. Spawn a `test-runner` as well when the commit also

@@ -1,6 +1,6 @@
 ---
 name: supervisor-resume
-description: How the supervisor resumes after a restart or interruption - reconcile every ledger row with git, CI and the task file, then carry on or respawn its worker, the poller and pending questions. Load at the start of a supervisor session in ~/code that has a ledger (the SessionStart hook says resume).
+description: How the supervisor resumes after a restart or interruption - reconcile every ledger row with git, CI and the task file, then carry on or respawn its worker, and re-ask pending questions. Load at the start of a supervisor session in ~/code that has a ledger (the SessionStart hook says resume).
 ---
 
 # Resume the supervisor
@@ -45,8 +45,8 @@ description: How the supervisor resumes after a restart or interruption - reconc
      instruction for an approved review;
    - reviewers and test-runners whose session isn't running get fresh ones, unless their section
      is already in the task file (step 1).
-3. Respawn the poller if it isn't running and `watch.py list` shows active watches or undelivered
-   events (`watches`).
+3. Don't respawn a poller: the watch job runs outside Claude. If `watch.py list` shows events
+   undelivered for over 15 minutes, check the job (`watches`).
 4. Re-ask the user any pending decision (open `decision` and `waiting-on-zoey` issues without an
    answer), and give them again the
    checklist of each `awaiting-user` row without a recorded result. Briefly tell them what was

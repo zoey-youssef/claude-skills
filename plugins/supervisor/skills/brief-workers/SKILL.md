@@ -1,11 +1,11 @@
 ---
 name: brief-workers
-description: How the supervisor spawns a worker (a background claude session with an explicit model, permission mode and name, the poller included), writes its brief and task file, and gets its report back. Load before spawning, respawning or messaging any worker.
+description: How the supervisor spawns a worker (a background claude session with an explicit model, permission mode and name), writes its brief and task file, and gets its report back. Load before spawning, respawning or messaging any worker.
 ---
 
 # Brief a worker
 
-**Spawn every worker, the poller included, as a background session**, so it shows in the user's
+**Spawn every worker as a background session**, so it shows in the user's
 session list (`claude agents`) and survives a restart of the supervisor:
 
     cd ~/code/.supervisor && claude --agent <type> --model <opus|sonnet|haiku|fable> \
@@ -21,8 +21,8 @@ session list (`claude agents`) and survives a restart of the supervisor:
 - `-n` names the session; it's the worker's address. Implementers, planners, readers and
   experimenters take the task id; reviewers, test-runners and fixers add their role
   (`<id>-review-2`, `<id>-test`, `<id>-fix`), since the implementer's session stays alive beside
-  them; the poller is `poller`.
-- **The supervisor's session is named `Supervisor`**, the address workers and the poller report
+  them. `deliver-*` sessions are the watch job's (`watches`), not workers: leave them alone.
+- **The supervisor's session is named `Supervisor`**, the address workers and watch deliveries report
   to: start it with `claude -n Supervisor`, or `/rename Supervisor` first thing on a resume. Only
   one session may carry the name: rename or stop an old one. Workers send their handback with
   `SendMessage` to `Supervisor` and end their turn. A worker idle after its turn wakes when a
@@ -41,7 +41,7 @@ session list (`claude agents`) and survives a restart of the supervisor:
   quick `Explore` search), never for a worker with a ledger row.
 - **Agent definitions** (`plugins/*/agents/*.md` in `~/code/claude-skills`) hold only each
   role's own rules. The rules workers share live once in the `worker-rules` skill
-  (`plugins/supervisor/skills/worker-rules`). Every agent but the poller names it under
+  (`plugins/supervisor/skills/worker-rules`). Every agent but the `deliverer` names it under
   `skills:` and opens with a line telling it to load the skill with the Skill tool first. The
   skill's own opening says it's binding and that the agent's text wins where they differ, so
   agent files don't repeat that. Change a shared rule there, not in the agents.

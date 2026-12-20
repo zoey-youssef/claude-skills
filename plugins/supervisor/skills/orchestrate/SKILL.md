@@ -17,11 +17,11 @@ moment comes (they're in `~/.claude/skills/<name>/SKILL.md`):
 
 | Skill | Load when |
 |---|---|
-| `brief-workers` | spawning, respawning or messaging a worker (the poller included), writing a brief or task file, reading a handback |
+| `brief-workers` | spawning, respawning or messaging a worker, writing a brief or task file, reading a handback |
 | `linear-tracking` | planning or starting a task, asking the user for a decision, recording a transition in Linear, acting on a Linear event |
 | `supervisor-state` | editing the ledger (`ledger.py`, GPU slot grants), a task file, a plan or a decision |
 | `supervisor-resume` | starting a session in `~/code` that has a ledger, or after any interruption |
-| `watches` | waiting on CI, another worker, a file or a time; acting on a poller event; (re)spawning the poller |
+| `watches` | waiting on CI, another worker, a file or a time; acting on a watch event; checking the watch job |
 | `change-lifecycle` | a worker reports, a review or CI result arrives, a branch is ready to merge, or a task is abandoned |
 
 `research` adds the research stages on top of these. The scripts (`ledger.py`, `watch.py`,
@@ -122,5 +122,5 @@ Some things limit parallelism on this machine:
 - Status messages to the user are one or two lines per event (a report, a review verdict, CI).
   Fuller summaries are kept for merge asks and phase ends.
 - **Usage limit:** when workers die on a usage limit (HTTP 429), set each row to
-  `stalled (rate limit, resets HH:MM)`, keeping its worktree, and schedule a wakeup for the reset
-  time. Then resume them from their checkpoints, staggered as in section 2.
+  `stalled (rate limit, resets HH:MM)`, keeping its worktree, and wait: the watch job holds
+  deliveries until the reset and then sends you a `usage-limit` event (`watches`). Then resume them from their checkpoints, staggered as in section 2.
