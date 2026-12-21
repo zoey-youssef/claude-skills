@@ -106,6 +106,10 @@ Some things limit parallelism on this machine:
 - the usage limit: start the second Opus worker of a batch only after the first one has written
   its first checkpoint, so one limit hit doesn't kill both during setup.
 
+**Time estimates** come from `~/code/.supervisor/metrics.md` (`supervisor-state`, "Estimates"):
+say which part is measured (median and count of comparable lines) and which is a guess, and
+record the estimate in the task's metrics line so it can be checked against the actual.
+
 ## 3. Stay lean
 
 - Take workers' handbacks, not their logs; the full reports wait in the task file. When you

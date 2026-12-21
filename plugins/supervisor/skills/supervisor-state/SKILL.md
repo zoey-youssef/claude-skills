@@ -78,8 +78,18 @@ So all orchestration state lives on disk, in `~/code/.supervisor/` (not memory, 
 - **`metrics.md`:** one line per finished task, appended when its task file is archived:
   merged and abandoned tasks, and device sessions. A default-branch check gets none, being
   part of its batch.
-  `- <date> <task id>: rounds <n>; findings r1 <h>/<m>/<l>/<nit>, r2 …; CI pushes to green <n>; unplanned follow-ups <n> (<ids>)`
+  `- <date> <task id>: rounds <n>; findings r1 <h>/<m>/<l>/<nit>, r2 …; CI pushes to green <n>; unplanned follow-ups <n> (<ids>); time <kind, size, model> work <m> min, review <r1>+<r2> min, fixes <m> min, CI <m> min, total <m> min; estimate <what you told the user, or none>`
   (findings by severity per review round; pushes counted up to and including the green one).
+  **Time** is wall clock, measured from the spawn, report and CI timestamps (task-file
+  checkpoints, `claude agents --json --all`, `gh run view`), not recalled. Mark a value `~`
+  when it comes from chat timestamps, and `?` when unknown. `kind, size` makes lines
+  comparable: e.g. `reader 4 papers sonnet`, `implementer 950-line diff opus`,
+  `fable roundtable opening`. Runs and experiments that aren't tasks (a training run, a
+  Fable step, a device session) get a line too, with `time` only.
+- **Estimates** (the user, 2026-12-20): before telling the user how long something will take,
+  look up comparable `metrics.md` lines and say which estimate is **measured** (the median and
+  count of those lines) and which is a **guess** (no comparable lines). After the work
+  finishes, its metrics line records the estimate next to the actual, so misses show up.
 - **`plans/<project>/`:** the design behind a parent issue, which it names; order and status
   are in the issues. A plan past about 200 lines is split into `overview.md`
   (goal, findings, architecture, batches, decisions, risks: what every task shares) and one
