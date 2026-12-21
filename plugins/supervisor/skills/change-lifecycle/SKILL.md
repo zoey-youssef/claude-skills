@@ -107,6 +107,15 @@ The task's Linear issue follows along at the few transitions `linear-tracking` l
      that's checked out in one), then delete the working branch locally and on the remote;
    - set the stage to `merged`.
 
+   `merge_and_close.sh` (beside `orchestrate/SKILL.md`; `--help` in its header) does the
+   default case in one checked command, once the merge is allowed:
+   `merge_and_close.sh --repo <repo> --branch <branch> --id <ledger id> --worker <name>`. It
+   refuses red or missing CI, a gitlink change, a non-fast-forward or a dirty worktree before
+   pushing anything. Then it pushes the merge, removes the worktree and both branches, adds the
+   main-CI watch, deletes the ledger row and stops the workers. Linear, the metrics line and
+   the archive stay manual (step 7). Use the steps above when a rebase is needed or the local
+   default branch should move too.
+
    The user's checkouts may hold their own work (e.g. untracked files in ppu), and
    `~/code/claude-skills`'s checkout is live: `~/.claude/agents` and skills symlink into it.
 7. **Absorb and clean up:**

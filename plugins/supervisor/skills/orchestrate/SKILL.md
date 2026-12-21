@@ -106,6 +106,13 @@ Some things limit parallelism on this machine:
 - the usage limit: start the second Opus worker of a batch only after the first one has written
   its first checkpoint, so one limit hit doesn't kill both during setup.
 
+**Repeated actions become skills or scripts** (the user, 2026-12-20): when the same sequence of
+commands or the same judgement process comes up a second or third time, propose a script (with
+tests, beside the skill that uses it) or a skill. A process being run for the first time, such as
+a roundtable or an experiment analysis, gets written up as a skill from its real run. Use the
+existing ones (`merge_and_close.sh`, `stop_worker.sh`, `ledger.py`, `watch.py`) instead of
+retyping their steps.
+
 **After an auto-compaction**, a PreCompact hook in `~/.claude/settings.json` runs
 `compaction_extract.py` (beside this file) for the session named Supervisor. It condenses the
 context being summarized, with exact timestamps, has Haiku pull out timings, the user's

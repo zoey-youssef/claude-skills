@@ -36,7 +36,8 @@ session list (`claude agents`) and survives a restart of the supervisor:
 - `claude agents --json` lists the sessions (`id`, `name`, `status`, `state`; `--all` adds
   finished ones), `claude logs <id>` shows one's output, `claude stop <id>` stops it and
   `claude rm <id>` removes a finished one from the list (its transcript stays). Stop and remove
-  a worker once its task no longer needs it.
+  a worker once its task no longer needs it: `~/.claude/skills/orchestrate/stop_worker.sh <name>...`
+  stops and removes every session with that name.
 - Use the `Agent` tool only for an in-turn helper whose answer you need before you go on (a
   quick `Explore` search), never for a worker with a ledger row.
 - **Agent definitions** (`plugins/*/agents/*.md` in `~/code/claude-skills`) hold only each
