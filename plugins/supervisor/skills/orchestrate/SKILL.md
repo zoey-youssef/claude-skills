@@ -106,6 +106,14 @@ Some things limit parallelism on this machine:
 - the usage limit: start the second Opus worker of a batch only after the first one has written
   its first checkpoint, so one limit hit doesn't kill both during setup.
 
+**After an auto-compaction**, a PreCompact hook in `~/.claude/settings.json` runs
+`compaction_extract.py` (beside this file) for the session named Supervisor. It condenses the
+context being summarized, with exact timestamps, has Haiku pull out timings, the user's
+decisions, open items and other facts, and writes `~/code/.supervisor/compaction/<time>.md`. An
+`at` watch then tells you to read it. Check each item against the ledger, task files and memory,
+since it's a pointer and not authority. Record the timings in `metrics.md` and anything missing
+where it belongs, then delete the file and its `.log`.
+
 **Time estimates** come from `~/code/.supervisor/metrics.md` (`supervisor-state`, "Estimates"):
 say which part is measured (median and count of comparable lines) and which is a guess, and
 record the estimate in the task's metrics line so it can be checked against the actual.
