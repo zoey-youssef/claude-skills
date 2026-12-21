@@ -180,6 +180,10 @@ sync below, so check statuses before spawning or merging, as above. The sync abo
 - `labels` replaces the whole set; use `addLabels` and `removeLabels`.
 - An issue id written in a description adds a "related" link by itself.
 - No tool creates an initiative; the user does.
+- The free plan refuses new issues past its active-issue limit; archived issues don't count. The MCP
+  tools can't archive: `orchestrate/linear_archive_closed.py` archives ZOE issues closed 7+ days
+  ago through the API (keychain key), weekly by the `supervisor-linear-archive-weekly` cron watch
+  and whenever creation fails on the limit (`--older-than-days 0`). Closed issues only (Zoey, 2026-12-20).
 
 ## The old task system (retired 2026-12-12)
 
