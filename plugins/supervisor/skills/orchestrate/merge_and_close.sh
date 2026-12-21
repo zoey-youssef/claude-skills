@@ -82,10 +82,10 @@ g branch -D -q "$branch" 2>/dev/null || true
 g push -q origin --delete "$branch" 2>/dev/null || echo "remote branch $branch already gone"
 
 wargs=(); [ -n "${WATCH_FILE:-}" ] && wargs=(-f "$WATCH_FILE")
-python3 "$here/watch.py" "${wargs[@]}" add --note "$slug $default CI after merging $branch" \
+python3 "$here/watch.py" ${wargs[@]+"${wargs[@]}"} add --note "$slug $default CI after merging $branch" \
   "$id-main-ci" ci "$slug" "$sha" >/dev/null && echo "watching $default CI on $sha ($id-main-ci)"
 largs=(); [ -n "${LEDGER_FILE:-}" ] && largs=(-f "$LEDGER_FILE")
-python3 "$here/ledger.py" "${largs[@]}" delete "$id" >/dev/null && echo "deleted ledger row $id" \
+python3 "$here/ledger.py" ${largs[@]+"${largs[@]}"} delete "$id" >/dev/null && echo "deleted ledger row $id" \
   || echo "no ledger row $id" >&2
 if [ ${#workers[@]} -gt 0 ]; then
   "$here/stop_worker.sh" "${workers[@]}" || true

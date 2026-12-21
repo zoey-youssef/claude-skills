@@ -93,7 +93,17 @@ run && fail "gitlink exits 0" || pass "gitlink refused"
 [ "$(main_sha)" = "$before" ] && pass "main untouched on gitlink" || fail "main moved on gitlink"
 run --allow-gitlinks && pass "--allow-gitlinks merges" || fail "--allow-gitlinks: $(cat "$tmp/out")"
 
-# 8. stop_worker.sh: an unknown name exits 1
+# 8. without the file overrides (the real default paths, under a scratch HOME); bash 3.2 + set -u
+#    once failed here on an empty argument array, after the push
+setup; f=$(feat_sha)
+mkdir -p "$tmp/home/code/.supervisor"
+python3 "$here/ledger.py" -f "$tmp/home/code/.supervisor/ledger.md" add t1 repo=x branch=feat stage=ci >/dev/null
+if env -u LEDGER_FILE -u WATCH_FILE HOME="$tmp/home" "$here/merge_and_close.sh" --repo "$tmp/clone" --branch feat --id t1 > "$tmp/out" 2>&1; then
+  pass "default paths exit 0"; else fail "default paths: $(cat "$tmp/out")"; fi
+grep -q "\"$f\"" "$tmp/home/code/.supervisor/watches.json" 2>/dev/null && pass "default-path watch added" || fail "no default-path watch"
+python3 "$here/ledger.py" -f "$tmp/home/code/.supervisor/ledger.md" show t1 >/dev/null 2>&1 && fail "default-path ledger row kept" || pass "default-path ledger row deleted"
+
+# 9. stop_worker.sh: an unknown name exits 1
 setup
 "$here/stop_worker.sh" nobody >/dev/null && fail "unknown worker exits 0" || pass "unknown worker exits 1"
 "$here/stop_worker.sh" rdr >/dev/null && pass "known worker exits 0" || fail "known worker failed"
