@@ -47,6 +47,12 @@ apply only when your role makes them.
   compiler or network access to its dependencies), say in the report what you couldn't build
   or run, rather than leaving it to CI's first run, and install nothing over 1 GB without the
   supervisor's OK (the user decides those).
+- **Performance work carries its own timing** (the user, 2026-12-22). Where speed matters, the
+  design includes always-on timing, not a profile run by hand afterwards: a CPU span per phase
+  and, where the API has them, GPU timestamps (CUDA events, Vulkan timestamp queries, Metal
+  counters), one line per iteration or frame in the run's log. Read GPU timestamps late, never by
+  waiting for the device inside the measured work, and report the overhead you measured. Plans
+  say what will be timed; reviewers treat a missing time split as a finding.
 - **Diagrams in Markdown are Mermaid** (a ```` ```mermaid ```` block; GitHub renders it), not
   ASCII art or images, in every doc you write or touch (user, 2026-12-05). When you come
   across an ASCII diagram in any repo's Markdown, replace it with Mermaid (same content) in
