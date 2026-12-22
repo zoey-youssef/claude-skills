@@ -103,3 +103,20 @@ So all orchestration state lives on disk, in `~/code/.supervisor/` (not memory, 
 - **`linear-last-sync`, `linear-pending.md`:** when Linear was last read in full, and the saves
   waiting for it to come back (`linear-tracking`, "Sync, and when Linear is down").
 - **Worktrees** (`worktrees/<repo>/<branch>`) keep the code, committed or not.
+
+## The board (what the user sees)
+
+Write once, show many times. The ledger is the only place where a task's state is written, and
+every view for the user is made from it:
+
+- Three ledger columns are for the user, in plain words: `title`, `plain` (what's happening
+  now, and what's next) and `group`. Set them with `ledger.py set <id> title="…" plain="…"` in
+  the same call as the stage. A row without a title stays off the board (parked or internal work).
+- `## Needs Zoey` in the ledger holds one bullet per open question to the user, or `- none`.
+- `orchestrate/board.py` turns that, the live sessions and the usage file into one JSON. It works
+  out working, waiting, queued, stuck and "needs you" itself, so nobody writes those.
+  `~/code/.supervisor/board.sh` adds the machines and writes `board.json`.
+- The status page (an artifact; its slug is in `~/code/.supervisor/plans/board/README.md`) shows
+  `board/current` in its database. At a transition the user would notice, run `board.sh` and write
+  `board.json` there as it is, with the version of the last write. Never edit the text on the way.
+- A new view reads `board.json` or the ledger. It never gets text of its own.
