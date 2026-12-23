@@ -6,9 +6,10 @@ only for the session named Supervisor. It forks into the background and returns 
 
 1. Slice the transcript from the last compact boundary to its end (the context about to be
    summarized) and condense it into one line per event, in time order: the user's words
-   (those sent while the supervisor was working included), the supervisor's
-   text, tool calls (name and description or command head) and peer messages, each with its
-   timestamp. Tool output is left out. No model is involved in this step, so the timestamps
+   (those sent while the supervisor was working included), the supervisor's text, tool calls
+   (name and description or command head), the sender and first line of each peer message
+   (handbacks are in the task files) and task notifications as events, each with its timestamp.
+   Tool output and idle notices are left out. No model is involved in this step, so the timestamps
    are exact.
 2. Give the condensed log to a short Haiku `claude -p` session with no tools. It writes four
    sections: timings for metrics.md, the user's decisions and instructions, open items and
@@ -24,6 +25,7 @@ import datetime as dt
 import json
 import mmap
 import os
+import re
 import subprocess
 import sys
 
@@ -31,6 +33,7 @@ SUP = os.path.expanduser("~/code/.supervisor")
 OUT_DIR = os.path.join(SUP, "compaction")
 WATCH = os.path.expanduser("~/.claude/skills/orchestrate/watch.py")
 MAX_LOG_CHARS = 400_000  # about 100k tokens: the newest part is kept if the slice is longer
+PEER_TAG = re.compile(r'<cross-session-message\b(?:[^>]*?\bfrom-name="([^"]*)")?[^>]*>')
 
 PROMPT = """You are reading a condensed log of a supervisor agent's conversation (one line per event:
 timestamp, who, text). The supervisor's context is about to be compacted into a summary, which
@@ -45,7 +48,7 @@ user, verbatim, with what it was for. Only times that appear in the log; never c
 
 ## User decisions and instructions
 Everything the USER said that is a decision, preference, instruction or standing rule, quoted
-verbatim. Not the supervisor's or peers' words.
+verbatim. Only USER lines count, not SUPERVISOR, PEER or EVENT lines.
 
 ## Open items and promises
 Things the supervisor said it would do, or is waiting on, that the log doesn't show done.
@@ -96,30 +99,44 @@ def one_line(s, n):
     return s if len(s) <= n else s[: n - 1] + "…"
 
 
+def message_line(d):
+    """"WHO: text" for a message to the supervisor (the user's, a peer's or a notification)."""
+    if d.get("type") == "user":
+        origin, content = d.get("origin"), (d.get("message") or {}).get("content")
+    else:  # a message sent while the supervisor was working is only here, never as a user record
+        a = d.get("attachment") or {}
+        if a.get("type") != "queued_command":
+            return None
+        origin, content = a.get("origin"), a.get("prompt")
+    if isinstance(content, list) and any(
+            isinstance(c, dict) and c.get("type") == "tool_result" for c in content):
+        return None
+    txt, origin = text_of(content), origin or {}
+    kind = origin.get("kind")
+    tag = PEER_TAG.search(txt)
+    if kind == "peer" or (not kind and tag):  # who and the first line: handbacks are in task files
+        body = origin.get("body") or txt[tag.end() if tag else 0:]
+        name = origin.get("name") or (tag and tag.group(1)) or "unnamed"
+        return f"PEER {name}: {one_line(body.strip().partition(chr(10))[0], 300)}"
+    if kind == "task-notification":
+        summary = re.search(r"<summary>(.*?)</summary>", txt, re.S)
+        return f"EVENT: {one_line(summary.group(1) if summary else txt, 300)}"
+    if kind not in (None, "human") or d.get("isMeta") or d.get("isCompactSummary") or not txt.strip():
+        return None
+    if not kind and d.get("type") != "user":
+        return None
+    return f"USER: {one_line(txt, 1500)}"
+
+
 def condense_line(d):
     ts = (d.get("timestamp") or "")[:19]
     t = d.get("type")
-    msg = d.get("message") or {}
-    if t == "attachment":
-        # A message sent while the supervisor was working is only here, never as a user record.
-        a = d.get("attachment") or {}
-        if a.get("type") != "queued_command" or (a.get("origin") or {}).get("kind") != "human":
-            return None
-        txt = text_of(a.get("prompt"))
-        return f"{ts} USER: {one_line(txt, 1500)}" if txt.strip() else None
-    if t == "user" and not d.get("isMeta") and not d.get("isCompactSummary"):
-        content = msg.get("content")
-        if isinstance(content, list) and any(
-                isinstance(c, dict) and c.get("type") == "tool_result" for c in content):
-            return None
-        txt = text_of(content)
-        if not txt.strip():
-            return None
-        who = "PEER" if "<cross-session-message" in txt or "idle notice" in txt else "USER"
-        return f"{ts} {who}: {one_line(txt, 1500 if who == 'USER' else 500)}"
+    if t in ("user", "attachment"):
+        line = message_line(d)
+        return f"{ts} {line}" if line else None
     if t == "assistant":
         lines = []
-        for c in msg.get("content") or []:
+        for c in (d.get("message") or {}).get("content") or []:
             if not isinstance(c, dict):
                 continue
             if c.get("type") == "text" and c.get("text", "").strip():
