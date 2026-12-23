@@ -5,7 +5,8 @@ Run by a PreCompact hook (hook JSON on stdin: session_id, transcript_path, cwd, 
 only for the session named Supervisor. It forks into the background and returns at once:
 
 1. Slice the transcript from the last compact boundary to its end (the context about to be
-   summarized) and condense it into one line per event: the user's words, the supervisor's
+   summarized) and condense it into one line per event, in time order: the user's words
+   (those sent while the supervisor was working included), the supervisor's
    text, tool calls (name and description or command head) and peer messages, each with its
    timestamp. Tool output is left out. No model is involved in this step, so the timestamps
    are exact.
@@ -99,6 +100,13 @@ def condense_line(d):
     ts = (d.get("timestamp") or "")[:19]
     t = d.get("type")
     msg = d.get("message") or {}
+    if t == "attachment":
+        # A message sent while the supervisor was working is only here, never as a user record.
+        a = d.get("attachment") or {}
+        if a.get("type") != "queued_command" or (a.get("origin") or {}).get("kind") != "human":
+            return None
+        txt = text_of(a.get("prompt"))
+        return f"{ts} USER: {one_line(txt, 1500)}" if txt.strip() else None
     if t == "user" and not d.get("isMeta") and not d.get("isCompactSummary"):
         content = msg.get("content")
         if isinstance(content, list) and any(
@@ -129,7 +137,7 @@ def condense(path):
     with open(path, "rb") as f:
         mm = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ)
         start = last_boundary_offset(mm)
-        out = []
+        out, stamp = [], ""
         for raw in mm[start:].split(b"\n"):
             if not raw.strip():
                 continue
@@ -138,9 +146,12 @@ def condense(path):
             except ValueError:
                 continue
             line = condense_line(d)
+            stamp = d.get("timestamp") or stamp
             if line:
-                out.append(line)
-    log = "\n".join(out)
+                out.append((stamp, line))
+    # A mid-turn message is written when it's delivered, up to 30 min after it was sent, so put
+    # the events in the order they happened (a stable sort), and a repeated record in once.
+    log = "\n".join(line for _, line in sorted(dict.fromkeys(out), key=lambda e: e[0]))
     if len(log) > MAX_LOG_CHARS:
         log = "…(older part cut)\n" + log[-MAX_LOG_CHARS:]
     return log
