@@ -23,7 +23,8 @@ delegates and owns memory; workers go deep on one task each and are discarded af
   parallel work, staying lean) and an index of the skills below, each loaded when its moment
   comes:
   - `brief-workers`: spawning workers as background sessions, briefs (a template, and
-    `orchestrate/brief_check.py` to check the paths a brief names exist), task files, handbacks;
+    `orchestrate/brief_check.py` to check the paths a brief names exist), task files, handbacks,
+    and steps a permission check refused a worker (the user decides, the supervisor runs them);
   - `linear-tracking`: Linear as the source of truth for what work exists, its task graph,
     status and the user's decisions; whose issues are whose, what each transition saves, and
     acting on the watch job's Linear events;

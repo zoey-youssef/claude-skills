@@ -17,7 +17,7 @@ moment comes (they're in `~/.claude/skills/<name>/SKILL.md`):
 
 | Skill | Load when |
 |---|---|
-| `brief-workers` | spawning, respawning or messaging a worker, writing a brief or task file, reading a handback |
+| `brief-workers` | spawning, respawning or messaging a worker, writing a brief or task file, reading a handback, a worker reports a step its permission check refused |
 | `linear-tracking` | planning or starting a task, asking the user for a decision, recording a transition in Linear, acting on a Linear event |
 | `supervisor-state` | editing the ledger (`ledger.py`, GPU slot grants), a task file, a plan or a decision |
 | `supervisor-resume` | starting a session in `~/code` that has a ledger, or after any interruption |

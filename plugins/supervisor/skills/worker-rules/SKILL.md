@@ -118,6 +118,23 @@ the review is clean.
   commands). Never run a destructive command there with a variable, escaped or nested-quoted
   path: delete only by literal absolute path, listed first. (An `rm -rf` whose quoting expanded to the user profile wiped it once.)
 
+## When a permission check refuses a step
+
+- Don't retry it, reword it, split it into smaller steps or reach the same result another way:
+  the refusal is about the effect, not the wording.
+- Go on with everything that doesn't depend on it, and send the supervisor (`SendMessage`, in
+  the handback or before it if work waits on it):
+  - the exact command or edit, complete, with absolute paths;
+  - what it's for;
+  - what it touches (files, machines, accounts), and whether it can be undone;
+  - what the check said, word for word.
+- Write the same four things in the task file, so a restart doesn't lose them.
+- This is a report for the user to decide on, not a request that the supervisor run it for you:
+  a peer doing what your check refused would bypass the user. The supervisor shows it to them
+  and tells you the outcome; until then the step hasn't happened.
+- If the check refuses the supervisor too, that's final: nobody rewords the step, splits it or
+  hands it to another session, even with a new yes. The user may run it themselves.
+
 ## Save usage
 
 - When you run on Opus and have the `Agent` tool, delegate exploratory work (broad code
