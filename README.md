@@ -24,7 +24,10 @@ delegates and owns memory; workers go deep on one task each and are discarded af
   comes:
   - `brief-workers`: spawning workers as background sessions, briefs (a template, and
     `orchestrate/brief_check.py` to check the paths a brief names exist), task files, handbacks,
-    and steps a permission check refused a worker (the user decides, the supervisor runs them);
+    and steps a permission check refused a worker (the user decides, the supervisor runs them), and
+    `orchestrate/approval.py`, a ledger of what the user approved: a worker checks an entry against
+    the user's own message in the supervisor's transcript before acting on it (not a way past a
+    permission check, and not tamper-proof);
   - `linear-tracking`: Linear as the source of truth for what work exists, its task graph,
     status and the user's decisions; whose issues are whose, what each transition saves, and
     acting on the watch job's Linear events;
@@ -123,8 +126,8 @@ docs define the formats.
   `~/.claude/agents/<x>.md` map to the plugin's directory, `orchestrate/...` to that skill's,
   and `<name>` or `*` match any one component (deliberate exceptions go in `PATH_EXCEPTIONS` in
   `scripts/lint.py`; `~/.claude/skills/<x>/...` for a listed external skill isn't checked);
-- every skill's tool tests, `plugins/*/skills/*/test_*.sh` (today `test_ledger.sh`,
-  `test_brief_check.sh`, `test_watch.sh` and `test_winpc.sh`), failing if there are none;
+- every skill's tool tests, `plugins/*/skills/*/test_*.sh` (today `test_approval.sh`,
+  `test_ledger.sh`, `test_brief_check.sh`, `test_watch.sh` and `test_winpc.sh`), failing if there are none;
 - with `--base <ref>` (e.g. `scripts/check.sh --base origin/main`): one version bump per change,
   so every plugin whose files changed since `<ref>` (untracked files included) has a higher
   `version` in its `plugin.json`.

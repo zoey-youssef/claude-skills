@@ -115,3 +115,28 @@ straight to your shell:
 Only short steps go this way: one command or one edit that the user can read in full. A long
 script, or a run of steps that keeps being refused, means the brief or the approach is wrong:
 stop and ask the user how to go on.
+
+## Showing a worker that the user approved something
+
+A worker is right to doubt "the user said yes" from another session. When its step rests on the
+user's approval, record that approval where the worker can check it, then send it the entry's id:
+
+    python3 ~/.claude/skills/orchestrate/approval.py add <id> --for <task id> --what "<the one step>" \
+      --repo <path> --sha <full sha> --question "<your question, as you wrote it>" --words - <<'EOF'
+    <the user's whole message, word for word>
+    EOF
+
+- `--path <path>` replaces `--repo` and `--sha` when the step is about a file. Give the paths and
+  the task id to the worker exactly as recorded: `check` compares them.
+- Add an entry only for what the question asked and the user agreed to. One step per entry: it
+  works once, and expires after 7 days (`--days`).
+- **If the user takes an approval back**, tell the worker at once. `check` prints the user's
+  later messages, but only the worker's reading catches it.
+- **Never for merges to a default branch, deletions, spending or publishing:** those stay with
+  you, on the user's yes in the chat (`change-lifecycle` has the merges).
+- **It isn't a way past a permission check.** It convinces the worker, not the check. A step the
+  check refused goes through the section above, with or without an entry.
+- It isn't tamper-proof: every session runs as one account and could write the ledger or a
+  transcript. It catches mistakes and hearsay.
+- An answer picked in a question dialog isn't recorded as the user's message, so it can't back
+  an entry: ask in the chat when a worker will need to check the answer.

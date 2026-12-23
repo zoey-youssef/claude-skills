@@ -96,6 +96,10 @@ So all orchestration state lives on disk, in `~/code/.supervisor/` (not memory, 
   `<task id>.md` per task or milestone. A brief points at the overview plus its own task's
   file, never "read the whole plan". Smaller plans stay one file, `plans/<project>.md`. Keep
   to two levels: each level is a lookup that relies on a one-line description.
+- **`approvals.json`:** the approvals ledger: what the user approved for a worker's step, with
+  their exact words, the question, the commit or path, and an expiry. Only
+  `orchestrate/approval.py` edits it (`brief-workers`, "Showing a worker that the user approved
+  something"); `approval.py list` shows the open entries. Merge pre-approvals stay in the ledger.
 - **`environment.md`:** each machine's facts for briefs to point at (`brief-workers`).
 - **`decisions/<project>.md`:** the user's decisions and supervisor calls, settled, newest
   first: the local index of the `decision` issues, for briefs. Read the project's

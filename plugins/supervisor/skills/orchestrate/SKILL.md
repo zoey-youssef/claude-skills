@@ -17,7 +17,7 @@ moment comes (they're in `~/.claude/skills/<name>/SKILL.md`):
 
 | Skill | Load when |
 |---|---|
-| `brief-workers` | spawning, respawning or messaging a worker, writing a brief or task file, reading a handback, a worker reports a step its permission check refused |
+| `brief-workers` | spawning, respawning or messaging a worker, writing a brief or task file, reading a handback, a worker reports a step its permission check refused or needs proof of the user's approval |
 | `linear-tracking` | planning or starting a task, asking the user for a decision, recording a transition in Linear, acting on a Linear event |
 | `supervisor-state` | editing the ledger (`ledger.py`, GPU slot grants), a task file, a plan or a decision |
 | `supervisor-resume` | starting a session in `~/code` that has a ledger, or after any interruption |
@@ -25,7 +25,7 @@ moment comes (they're in `~/.claude/skills/<name>/SKILL.md`):
 | `change-lifecycle` | a worker reports, a review or CI result arrives, a branch is ready to merge, or a task is abandoned |
 
 `research` adds the research stages on top of these. The scripts (`ledger.py`, `watch.py`,
-`brief_check.py`, `winpc` and their tests) stay in this skill's folder, `~/.claude/skills/orchestrate/`.
+`brief_check.py`, `approval.py`, `winpc` and their tests) stay in this skill's folder, `~/.claude/skills/orchestrate/`.
 
 ## 1. Delegate or not
 
