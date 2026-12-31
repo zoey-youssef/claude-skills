@@ -48,6 +48,12 @@ The task's Linear issue follows along at the few transitions `linear-tracking` l
    outside the changed hunks. When the range-diff is mostly new work rather than fixes, it
    reviews the full diff as in round 1, still checking the previous review's findings.
 4. Once the review is clean, tell the implementer to push the working branch.
+   **A private repo's CI costs from a small monthly allowance** (2,000 Actions minutes for all of
+   them; homelab used up December 2026's). There: run the checks locally, collect small changes on
+   one branch, and push once per reviewed state, never per fix. `orchestrate/ci_minutes.py` counts
+   the month; as the repo's pre-push hook (`--hook`) it refuses a push from 1,500 on. Install it in
+   every private repo that has workflows. Passing it by (`GTH_CI_MINUTES_OK=1`) is the user's call.
+   Its workflows skip `main` when merges are fast-forwards, since that commit was already tested.
 
    In steps 3–6, if the implementer's session isn't running (`claude agents --json`; it failed, or it was stopped),
    spawn a fresh one with the task file and "resume", plus the review pointer or the push
