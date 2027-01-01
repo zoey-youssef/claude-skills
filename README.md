@@ -96,6 +96,10 @@ docs define the formats.
   the contradiction sweep. The KB's own rules (the note, question-page and plan checklists, the
   search order) are in the research repo's docs, reached through its `kb-use` and `kb-write`
   skills.
+- `experiment-runs` skill: the supervisor's checklists around one training run (before it starts, at
+  the start, at its marks, closing it), with `check_grafana.py`, which fails when a running training
+  isn't shown in Grafana or its charts are empty, and `move_finished.py`, which moves a finished
+  experiment's data to the server (copy, compare, delete); tests: `test_experiment_runs.sh`.
 - Agents: `reader` (Sonnet) loads `kb-write` and writes one note per paper with every claim
   referenced, and lists papers worth reading next without fetching them; `experimenter` (Opus)
   loads `kb-use`, proposes a `plan.md` with its `## Premises` and stops for approval, then runs

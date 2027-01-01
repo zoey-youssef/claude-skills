@@ -371,6 +371,9 @@ clean code review):
 
 ## 5. Budgets and the GPU slot
 
+Before a training run starts, goes on, or ends, load `experiment-runs`: its checklists cover the
+start, Grafana, the marks, and closing an experiment.
+
 - `plan.md`'s budget is three frontmatter keys: `gpu` (`yes|no`), `budget_wall_min` and
   `budget_downloads_mb` (`docs/experiments.md`). It covers the experimenter's run plus the 7a
   reproduction (wall clock, downloads, GPU), with `## Budget` giving each one's share. The
