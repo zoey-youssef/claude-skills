@@ -37,6 +37,15 @@ def born(folder, run):
     return json.loads(open(f"{S}/tmp/{folder}/trained/runs/{run}/feed.jsonl").readline() or "{}").get("t", time.time())
 
 
+def unsent(folder, run, sent):
+    """Seconds that the oldest row written after `sent` has waited: a run can go on after hours in which others trained"""
+    for line in open(f"{S}/tmp/{folder}/trained/runs/{run}/feed.jsonl"):
+        t = json.loads(line).get("t", 0) if line.endswith("}\n") else 0
+        if t > sent:
+            return time.time() - t
+    return 0
+
+
 def dashboards():
     return {os.path.basename(p): json.load(open(p)) for p in sorted(glob.glob(G + "/*.json"))}
 
@@ -101,7 +110,7 @@ def main(options):
         sent = os.path.join(os.path.dirname(curve), ".curve.jsonl.sent")
         if not os.path.exists(sent) and time.time() - born(folder, run) < 600:
             continue  # the next round sends it
-        if not os.path.exists(sent) or time.time() - os.path.getmtime(sent) > MINUTES * 60:
+        if not os.path.exists(sent) or unsent(folder, run, os.path.getmtime(sent)) > MINUTES * 60:
             wrong.append(f"{experiment}/{run} trains, but nothing was sent for {MINUTES} minutes: log.txt, and the watch grafana-curves")
             continue
         games = {json.loads(line)["game"] for line in open(curve)}
