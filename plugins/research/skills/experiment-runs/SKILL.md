@@ -22,7 +22,10 @@ what is left. A step that can't be done is written down with the reason, not ski
 - [ ] The run pauses by itself while the PC shows something full screen. It resumes after a reboot.
 - [ ] Every measure that earlier experiments logged is logged, also those this one doesn't aim at.
       Time per phase is in the log.
-- [ ] A new game: profiled and sped up first; its config is merged.
+- [ ] Before any long run, every game in it: its emulator is as fast as we can make it, or at least
+      so fast that the GPU is the limit on the machine that will train (measured there, with the
+      run's own network and actors; another machine or a faster network needs a new look). Its
+      config is merged.
 - [ ] The PC's GPU slot is claimed. Updates on the PC are paused for longer than the run takes.
 - [ ] Disk: enough on the PC and the Mac for what it writes and what is copied back.
 
