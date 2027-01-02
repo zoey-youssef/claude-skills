@@ -53,7 +53,7 @@ sent() { mkdir -p "$g/out/known/a"; echo '{"game": "pong"}' > "$g/out/known/a/cu
 dash pong
 has "nothing trains" "$(check)" "fine: nothing trains"
 train known/chain/trial; has "a trial doesn't count" "$(check)" "fine: nothing trains"
-train known/chain "$(date +%s)"; has "a run that just began has time" "$(check)" "exit 0"
+train known/chain "$(($(date +%s) - 1200))"; has "a run that began 20 minutes ago has time" "$(check)" "exit 0"
 train known/chain; has "nothing was sent" "$(check)" "known/a trains, but nothing was sent"
 sent; has "all is well" "$(check)" "fine: known (pong)"
 touch -t 202001010000 "$g/out/known/a/.curve.jsonl.sent"

@@ -108,8 +108,8 @@ def main(options):
             continue
         curve = f"{G}/out/{experiment}/{run}/curve.jsonl"
         sent = os.path.join(os.path.dirname(curve), ".curve.jsonl.sent")
-        if not os.path.exists(sent) and time.time() - born(folder, run) < 600:
-            continue  # the next round sends it
+        if not os.path.exists(sent) and time.time() - born(folder, run) < 1500:
+            continue  # its first row reaches the Mac with the chain's next copy, and the next round after that sends it
         if not os.path.exists(sent) or unsent(folder, run, os.path.getmtime(sent)) > MINUTES * 60:
             wrong.append(f"{experiment}/{run} trains, but nothing was sent for {MINUTES} minutes: log.txt, and the watch grafana-curves")
             continue
